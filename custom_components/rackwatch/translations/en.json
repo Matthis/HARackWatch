@@ -1,0 +1,243 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add rack",
+        "data": {
+          "name": "Name",
+          "units": "Rack size (units)",
+          "interval": "Ping interval",
+          "count": "Pings per check",
+          "tolerated": "Lost pings that still count as online",
+          "offline_minutes": "Offline after"
+        },
+        "data_description": {
+          "units": "4 to 42 units.",
+          "tolerated": "If more pings are lost, the device turns orange.",
+          "offline_minutes": "Turns red after this time without any answer."
+        }
+      }
+    },
+    "error": {
+      "tolerated_too_high": "Must be lower than the number of pings."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rack settings",
+        "data": {
+          "units": "Rack size (units)",
+          "interval": "Ping interval",
+          "count": "Pings per check",
+          "tolerated": "Lost pings that still count as online",
+          "offline_minutes": "Offline after"
+        },
+        "data_description": {
+          "units": "4 to 42 units.",
+          "tolerated": "If more pings are lost, the device turns orange.",
+          "offline_minutes": "Turns red after this time without any answer."
+        }
+      }
+    },
+    "error": {
+      "units_occupied": "Devices are mounted above this size. Move them first.",
+      "tolerated_too_high": "Must be lower than the number of pings."
+    }
+  },
+  "config_subentries": {
+    "switch": {
+      "entry_type": "Switch",
+      "initiate_flow": {
+        "user": "Add switch",
+        "reconfigure": "Edit switch"
+      },
+      "step": {
+        "user": {
+          "title": "Add switch",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit switch",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "firewall": {
+      "entry_type": "Firewall",
+      "initiate_flow": {
+        "user": "Add firewall",
+        "reconfigure": "Edit firewall"
+      },
+      "step": {
+        "user": {
+          "title": "Add firewall",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit firewall",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "server": {
+      "entry_type": "Server",
+      "initiate_flow": {
+        "user": "Add server",
+        "reconfigure": "Edit server"
+      },
+      "step": {
+        "user": {
+          "title": "Add server",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "power_entity": "Power sensor",
+            "guests": "Virtual machines"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "power_entity": "For example a Shelly that measures this server.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty for bare metal."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit server",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "power_entity": "Power sensor",
+            "guests": "Virtual machines"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "power_entity": "For example a Shelly that measures this server.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty for bare metal."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack.",
+        "guests_invalid": "Every virtual machine needs its own name."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "ups": {
+      "entry_type": "UPS",
+      "initiate_flow": {
+        "user": "Add UPS",
+        "reconfigure": "Edit UPS"
+      },
+      "step": {
+        "user": {
+          "title": "Add UPS",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "battery_entity": "Battery level",
+            "load_entity": "Load",
+            "runtime_entity": "Remaining runtime",
+            "ups_status_entity": "UPS status"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "runtime_entity": "The NUT integration creates this sensor disabled. Enable it there first.",
+            "ups_status_entity": "Shows whether the UPS runs on battery."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit UPS",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "battery_entity": "Battery level",
+            "load_entity": "Load",
+            "runtime_entity": "Remaining runtime",
+            "ups_status_entity": "UPS status"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "runtime_entity": "The NUT integration creates this sensor disabled. Enable it there first.",
+            "ups_status_entity": "Shows whether the UPS runs on battery."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    }
+  }
+}

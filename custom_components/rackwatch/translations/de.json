@@ -1,0 +1,243 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Rack hinzufügen",
+        "data": {
+          "name": "Name",
+          "units": "Rackgröße (HE)",
+          "interval": "Ping-Intervall",
+          "count": "Pings pro Prüfung",
+          "tolerated": "Verlorene Pings, die noch als online gelten",
+          "offline_minutes": "Offline nach"
+        },
+        "data_description": {
+          "units": "4 bis 42 HE.",
+          "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
+          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot."
+        }
+      }
+    },
+    "error": {
+      "tolerated_too_high": "Muss kleiner sein als die Anzahl der Pings."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Rack-Einstellungen",
+        "data": {
+          "units": "Rackgröße (HE)",
+          "interval": "Ping-Intervall",
+          "count": "Pings pro Prüfung",
+          "tolerated": "Verlorene Pings, die noch als online gelten",
+          "offline_minutes": "Offline nach"
+        },
+        "data_description": {
+          "units": "4 bis 42 HE.",
+          "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
+          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot."
+        }
+      }
+    },
+    "error": {
+      "units_occupied": "Oberhalb dieser Größe sitzen noch Geräte. Verschiebe sie zuerst.",
+      "tolerated_too_high": "Muss kleiner sein als die Anzahl der Pings."
+    }
+  },
+  "config_subentries": {
+    "switch": {
+      "entry_type": "Switch",
+      "initiate_flow": {
+        "user": "Switch hinzufügen",
+        "reconfigure": "Switch bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Switch hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten."
+          }
+        },
+        "reconfigure": {
+          "title": "Switch bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "firewall": {
+      "entry_type": "Firewall",
+      "initiate_flow": {
+        "user": "Firewall hinzufügen",
+        "reconfigure": "Firewall bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Firewall hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten."
+          }
+        },
+        "reconfigure": {
+          "title": "Firewall bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "server": {
+      "entry_type": "Server",
+      "initiate_flow": {
+        "user": "Server hinzufügen",
+        "reconfigure": "Server bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Server hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "power_entity": "Leistungssensor",
+            "guests": "Virtuelle Maschinen"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "power_entity": "Zum Beispiel ein Shelly, der diesen Server misst.",
+            "guests": "Pro Eintrag eine VM: Hostname oder „Name = IP-Adresse“. Bei Baremetal leer lassen."
+          }
+        },
+        "reconfigure": {
+          "title": "Server bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "power_entity": "Leistungssensor",
+            "guests": "Virtuelle Maschinen"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "power_entity": "Zum Beispiel ein Shelly, der diesen Server misst.",
+            "guests": "Pro Eintrag eine VM: Hostname oder „Name = IP-Adresse“. Bei Baremetal leer lassen."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks.",
+        "guests_invalid": "Jede VM braucht einen eigenen Namen."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "ups": {
+      "entry_type": "USV",
+      "initiate_flow": {
+        "user": "USV hinzufügen",
+        "reconfigure": "USV bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "USV hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "battery_entity": "Akkustand",
+            "load_entity": "Last",
+            "runtime_entity": "Restlaufzeit",
+            "ups_status_entity": "USV-Status"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "runtime_entity": "Die NUT-Integration legt diesen Sensor deaktiviert an. Aktiviere ihn dort zuerst.",
+            "ups_status_entity": "Zeigt, ob die USV auf Akku läuft."
+          }
+        },
+        "reconfigure": {
+          "title": "USV bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "battery_entity": "Akkustand",
+            "load_entity": "Last",
+            "runtime_entity": "Restlaufzeit",
+            "ups_status_entity": "USV-Status"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "runtime_entity": "Die NUT-Integration legt diesen Sensor deaktiviert an. Aktiviere ihn dort zuerst.",
+            "ups_status_entity": "Zeigt, ob die USV auf Akku läuft."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    }
+  }
+}

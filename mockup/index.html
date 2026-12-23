@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RackWatch Kartenentwurf</title>
+<meta name="claude:search" content="Interaktiver Entwurf einer Home-Assistant-Karte, die ein Server-Rack mit Höheneinheiten zeigt. Zwei Stile stehen nebeneinander: Frontblenden und schlicht. Geräte lassen sich verschieben und ausblenden, Störungen simulieren und die Rackgröße von 4 bis 42 HE ändern.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#eef0f1,#111111);--ink:light-dark(#1b1d1f,#e6e6e6);--soft:light-dark(#5b6166,#a5a9ad);--card:light-dark(#fff,#1d1e20);--line:light-dark(#d5d9dc,#37393c);--pri:light-dark(#00739a,#35bdea);--on:light-dark(#fff,#08202a);
+--well:light-dark(#c5cacd,#0a0b0c);--rail:light-dark(#8f969b,#2b2e31);--p1:light-dark(#fbfcfc,#45494d);--p2:light-dark(#dfe3e5,#303337);--hole:light-dark(#4b5257,#0e0f10);--flat:light-dark(#f0f2f3,#2a2c2f);
+--ok:light-dark(#1f9d4d,#43d17a);--warn:light-dark(#e07a00,#ffa02e);--off:light-dark(#d32f2f,#ff5c54)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Roboto,system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:28px 16px 48px}
+h1{font-size:32px;line-height:1.05;margin:0 0 8px;font-weight:500}
+p{margin:0 0 18px;max-width:68ch;color:var(--soft)}
+form{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin-bottom:24px}
+label{display:flex;align-items:center;gap:8px;min-height:44px}
+select{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;height:44px;padding:0 10px;max-width:100%}
+input{accent-color:var(--pri)}input[type=checkbox]{width:20px;height:20px}
+:focus-visible{outline:2px solid var(--pri);outline-offset:2px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:24px;align-items:start}
+h2{font-size:18px;font-weight:500;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+.top{display:flex;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.top b{font-weight:500;font-size:18px}.top span{color:var(--soft)}
+.rack{container-type:inline-size;--u:max(34px,9.6cqw)}
+.row{display:flex;height:calc(var(--h)*max(34px,9.6cqw));position:relative}
+.nums{width:24px;flex:none;display:grid;font-size:13px;color:var(--soft);align-items:center;text-align:center}
+.slot,.dev{flex:1;margin:1px 0}
+.A .rack{background:var(--well);border:6px solid var(--rail);border-radius:6px}
+.A .nums{background:var(--rail);color:#fff}
+.A .slot{box-shadow:inset 0 -1px var(--rail)}
+.B .slot{border:1px dashed var(--line);border-radius:6px}
+.free{display:grid;place-items:center;color:var(--soft);font-size:13px}
+.dev{font:inherit;color:inherit;text-align:left;border:0;padding:0 10px;display:flex;flex-direction:column;justify-content:space-evenly;cursor:pointer;overflow:hidden}
+.A .dev{background:linear-gradient(var(--p1),var(--p2));border-radius:2px;box-shadow:inset 0 1px light-dark(#fff,#666b70),0 1px 2px #0006;padding:0 20px;position:relative}
+.A .dev::before,.A .dev::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--hole);top:calc(50% - 3px)}
+.A .dev::before{left:7px}.A .dev::after{right:7px}
+.B .dev{background:var(--flat);border-radius:6px}
+.dev[aria-pressed=true]{outline:2px solid var(--pri);outline-offset:-2px}
+.dev.hid{opacity:.4}
+.edit .dev{cursor:grab;touch-action:none}.drag{z-index:5}.drag .dev{cursor:grabbing;box-shadow:0 8px 20px #0007}
+.l{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.l b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis}
+.l .r{margin-left:auto;font-size:14px;font-variant-numeric:tabular-nums}
+.led{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
+.led.warn{background:var(--warn);border-radius:2px}.led.off{background:var(--off);border-radius:0;transform:rotate(45deg)}
+.warnT{color:var(--warn)}.offT{color:var(--off)}
+.A .lcd{background:#10222a;color:#8fe3ff;border-radius:3px;padding:1px 7px}.A .lcd.warnT{color:#ffb454}.A .lcd.offT{color:#ff8a84}
+.ports{display:grid;grid-template-columns:repeat(8,9px);gap:2px;margin-left:auto}.ports i{height:8px;background:var(--hole);border-radius:1px}
+.ports.few{grid-template-columns:repeat(4,12px)}.ports.few i{height:11px}
+.vms{display:flex;gap:4px 10px;font-size:13px;overflow:hidden;white-space:nowrap}
+.vms span{display:flex;align-items:center;gap:4px;flex:none}.vms .led{width:7px;height:7px}
+.vent{height:9px;background:repeating-linear-gradient(90deg,var(--hole) 0 3px,transparent 3px 7px);opacity:.55;border-radius:2px}
+.tools{display:flex;align-items:center;flex:none}
+.tools button{width:32px;height:100%;border:0;background:none;color:var(--ink);cursor:pointer;padding:4px}
+.tools svg{width:20px;fill:none;stroke:currentColor;stroke-width:2;display:block}
+.info{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.info h3{margin:0 0 4px;font-size:16px;font-weight:500}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 16px;margin:0;font-size:15px}dt{color:var(--soft)}dd{margin:0}
+</style></head><body><main>
+<h1>RackWatch Kartenentwurf</h1>
+<p>Beide Karten zeigen dasselbe Rack mit Beispieldaten. Tippe auf ein Gerät für Details, oder schalte „Bearbeiten“ ein und ziehe Geräte auf eine freie Höheneinheit.</p>
+<form id="f">
+<label>Zustand <select id="sc"><option value="ok">Alles erreichbar</option><option value="warn">nas01: 2 von 3 Pings verloren</option><option value="off">nas01: seit 5 min offline</option><option value="vm">Eine VM offline</option><option value="akku">Stromausfall, USV auf Akku</option></select></label>
+<label>Größe <input type="range" id="he" min="4" max="42"><output id="heo"></output></label>
+<label><input type="checkbox" id="ed">Bearbeiten</label>
+<label><input type="checkbox" id="co">Leere HE zusammenfassen</label>
+</form>
+<div class="two"><section><h2>A: Frontblenden</h2><div id="A" class="A"></div></section><section><h2>B: Schlicht</h2><div id="B" class="B"></div></section></div>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i);
+let S={he:12,sc:'ok',ed:false,co:false,sel:'pve01',d:[
+{id:'switch01',t:'Switch',u:12,h:1},{id:'opnsense',t:'Firewall',u:11,h:1},
+{id:'pve01',t:'Server, Host mit VMs',u:7,h:2,w:142,vm:['homeassistant','nextcloud','paperless']},
+{id:'nas01',t:'Server, Baremetal',u:4,h:2,w:61},{id:'usv01',t:'USV',u:1,h:2}]};
+const T={ok:'Online',warn:'Pings verloren',off:'Offline'};
+const st=d=>d.id==='nas01'&&(S.sc==='warn'||S.sc==='off')?S.sc:'ok';
+const vs=v=>S.sc==='vm'&&v==='paperless'?'off':'ok';
+const led=s=>`<i class="led ${s}"></i>`;
+const usv=()=>S.sc==='akku'?{a:87,l:23,r:34}:{a:100,l:23,r:41};
+const free=(d,u)=>u>=1&&u+d.h-1<=S.he&&S.d.every(o=>o===d||u+d.h<=o.u||o.u+o.h<=u);
+const icon=p=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${p}"/></svg>`;
+function face(d,A){
+ const s=st(d),k=s==='ok'?'':s+'T';let r='',b='';
+ if(d.w)r=`<span class="r lcd ${k}">${s==='off'?'Offline':d.w+' W'}</span>`;
+ if(d.t==='USV'){const x=usv(),a=S.sc==='akku';r=`<span class="r lcd ${a?'warnT':''}">${a?'Akkubetrieb':x.a+' %'}</span>`;b=`<div class="vms"><span>Akku ${x.a} %</span><span>Last ${x.l} %</span><span>${x.r} min</span></div>`}
+ if(d.t==='Switch')r=A?`<span class="ports">${'<i></i>'.repeat(16)}</span>`:'<span class="r">Switch</span>';
+ if(d.t==='Firewall')r=A?`<span class="ports few">${'<i></i>'.repeat(4)}</span>`:'<span class="r">Firewall</span>';
+ if(d.vm)b=`<div class="vms">${d.vm.map(v=>`<span>${led(vs(v))}${v}</span>`).join('')}</div>`;
+ else if(d.id==='nas01')b=A?'<div class="vent"></div>':'<div class="vms"><span>Baremetal</span></div>';
+ return `<div class="l">${led(s)}<b>${d.id}</b>${r}</div>${b}`}
+function nums(top,n){return `<div class="nums">${Array.from({length:n},(_,i)=>`<span>${top-i}</span>`).join('')}</div>`}
+function card(v){
+ let h='',u=S.he;
+ while(u>0){
+  const d=S.d.find(x=>x.u+x.h-1===u&&(S.ed||!x.hid));
+  if(d){
+   h+=`<div class="row" style="--h:${d.h}" data-r="${d.id}">${nums(u,d.h)}<button type="button" class="dev ${d.hid?'hid':''}" id="${v}-${d.id}" data-d="${d.id}" aria-pressed="${S.sel===d.id}">${face(d,v==='A')}</button>${S.ed?`<div class="tools"><button type="button" id="${v}-up-${d.id}" data-m="1" data-i="${d.id}" aria-label="${d.id} nach oben">${icon('M6 15l6-6 6 6')}</button><button type="button" id="${v}-dn-${d.id}" data-m="-1" data-i="${d.id}" aria-label="${d.id} nach unten">${icon('M6 9l6 6 6-6')}</button><button type="button" id="${v}-h-${d.id}" data-e="1" data-i="${d.id}" aria-label="${d.id} ${d.hid?'einblenden':'ausblenden'}">${icon('M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12zM12 10a2 2 0 100 4 2 2 0 000-4'+(d.hid?'M4 20L20 4':''))}</button></div>`:''}</div>`;
+   u-=d.h;continue}
+  let n=1;
+  if(S.co&&!S.ed)while(u-n>0&&!S.d.some(x=>!x.hid&&x.u+x.h-1===u-n))n++;
+  h+=n>1?`<div class="row" style="--h:.8"><div class="nums"></div><div class="slot free">${n} HE frei</div></div>`:`<div class="row" style="--h:1">${nums(u,1)}<div class="slot"></div></div>`;
+  u-=n}
+ const vis=S.d.filter(d=>!d.hid),on=vis.filter(d=>st(d)!=='off').length,w=vis.reduce((a,d)=>a+(st(d)==='off'?0:d.w||0),0),d=vis.find(d=>d.id===S.sel);
+ let info='';
+ if(d&&!S.ed){const s=st(d),x=usv(),q=[['Typ',d.t],['Status',T[s]],['Ping',s==='ok'?'3 von 3 beantwortet':s==='warn'?'1 von 3 beantwortet':'seit 5 min keine Antwort']];
+  if(d.w)q.push(['Verbrauch',s==='off'?'nicht verfügbar':d.w+' W']);
+  if(d.vm)d.vm.forEach(v=>q.push([v,T[vs(v)]]));
+  if(d.t==='USV')q.push(['Betrieb',S.sc==='akku'?'Akku':'Netz'],['Akkustand',x.a+' %'],['Last',x.l+' %'],['Restlaufzeit',x.r+' min']);
+  info=`<div class="info"><h3>${d.id}</h3><dl>${q.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl></div>`}
+ return `<div class="card ${S.ed?'edit':''}"><div class="top"><b>Rack</b><span>${on} von ${vis.length} online, ${w} W</span></div><div class="rack">${h}</div>${info}</div>`}
+function draw(){
+ const a=document.activeElement?.id,m=Math.max(4,...S.d.map(d=>d.u+d.h-1));
+ $('A').innerHTML=card('A');$('B').innerHTML=card('B');
+ $('he').value=S.he;$('heo').textContent=S.he+' HE';$('sc').value=S.sc;$('ed').checked=S.ed;$('co').checked=S.co;$('he').title='Mindestens '+m+' HE, solange dort Geräte sitzen';
+ if(a&&$(a))$(a).focus({preventScroll:true});
+ window.claude?.hot?.snapshot(()=>S)}
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('f').addEventListener('input',()=>{const m=Math.max(4,...S.d.map(d=>d.u+d.h-1));S.he=Math.max(m,+$('he').value);S.sc=$('sc').value;S.ed=$('ed').checked;S.co=$('co').checked;draw()});
+const two=document.querySelector('.two');let g=null;
+two.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.d){if(!S.ed){S.sel=S.sel===b.dataset.d?null:b.dataset.d;draw()}return}
+ const d=S.d.find(x=>x.id===b.dataset.i);if(!d)return;
+ if(b.dataset.e)d.hid=!d.hid;
+ else{const k=+b.dataset.m;let u=d.u+k;while(u>=1&&u+d.h-1<=S.he&&!free(d,u))u+=k;if(free(d,u))d.u=u}
+ draw()});
+two.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('.dev');if(!S.ed||!b||e.button)return;
+ g={b,row:b.closest('.row'),d:S.d.find(x=>x.id===b.dataset.d),y:e.pageY,px:b.closest('.rack').querySelector('.row').parentElement.clientHeight/S.he,n:0};
+ b.setPointerCapture(e.pointerId);g.row.classList.add('drag')});
+two.addEventListener('pointermove',e=>{if(!g)return;const y=e.pageY-g.y;g.n=Math.round(-y/g.px);g.row.style.transform=`translateY(${y}px)`;g.row.style.opacity=free(g.d,g.d.u+g.n)?1:.45});
+const end=ok=>{if(!g)return;const {d,n}=g;g=null;if(ok&&free(d,d.u+n))d.u+=n;draw()};
+two.addEventListener('pointerup',()=>end(true));two.addEventListener('pointercancel',()=>end(false));
+const start=x=>{if(x?.d)S=x;draw()};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}
+</script></body></html>
