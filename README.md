@@ -28,7 +28,13 @@ Home Assistant 2026.10 or newer.
 
 ## Installation
 
-### With HACS
+### Marketplace (Home Assistant 2026.11 or newer)
+
+1. Go to **Settings > Marketplace** and select **Add**.
+2. Paste `https://github.com/Matthis/HARackWatch`. Home Assistant may ask you to connect GitHub first.
+3. Download RackWatch and restart Home Assistant.
+
+### HACS (older versions)
 
 1. In HACS, open **Custom repositories** from the menu.
 2. Add `https://github.com/Matthis/HARackWatch` with the type **Integration**.
@@ -48,7 +54,7 @@ Unit 1 is at the bottom. For a device that takes up several units, enter the low
 
 **Total power and temperature** are set in the rack settings. Without a sensor for the total power, the card adds up the servers. A ≥ in front of the value means that a server sensor currently has no value.
 
-**VMs** are entered on the server, one per entry: either just the hostname or `name = IP address`. A server without VMs counts as bare metal.
+**VMs** are entered on the server, one per entry: either just the hostname or `name = IP address`. A server without VMs counts as bare metal. On the front of the server, hostnames are shortened to the first part. If a server with one unit has more VMs than fit, those with problems come first and a number shows how many are hidden.
 
 **UPS with NUT:** the NUT integration creates the remaining runtime sensor disabled. Enable it there before you select it. A UPS without its own IP address counts as online as long as its sensors report values.
 
@@ -63,6 +69,15 @@ Unit 1 is at the bottom. For a device that takes up several units, enter the low
 Pings are sent every 60 seconds. You can change all of these values in the rack settings.
 
 Every device with an address and every VM gets a binary sensor for automations. It is off when the device is offline. Its `status` attribute is `online`, `degraded` or `offline`.
+
+## A device is offline although it is running
+
+Select the device in the card and look at its address:
+
+- **Hostname not found:** Home Assistant cannot resolve the name. Enter the IP address instead, or fix the DNS server that Home Assistant uses.
+- **An IP address is shown, but no pings are answered:** something blocks the pings between Home Assistant and the device, usually a firewall rule between networks. Allow ICMP echo requests from Home Assistant.
+
+A ping from your own computer does not prove much, because it may be in a different network and use a different DNS server.
 
 ## Development
 

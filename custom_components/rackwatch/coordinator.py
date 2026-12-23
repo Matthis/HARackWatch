@@ -5,7 +5,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
 
-from icmplib import ICMPLibError, NameLookupError, SocketPermissionError, async_ping
+from icmplib import (
+    ICMPLibError,
+    NameLookupError,
+    SocketPermissionError,
+    async_ping,
+    async_resolve,
+)
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
@@ -50,6 +56,8 @@ class PingState:
     received: int
     rtt: float | None
     last_seen: datetime | None
+    # The IP address that was pinged, None if the name could not be resolved
+    address: str | None
 
 
 def rate(
@@ -64,22 +72,25 @@ def rate(
     return STATUS_DEGRADED
 
 
-async def _ping(host: str, count: int) -> tuple[int, float | None]:
-    """Return the number of answers and the average round trip time."""
+async def _ping(host: str, count: int) -> tuple[int, float | None, str | None]:
+    """Return the number of answers, the average round trip time and the address."""
+    try:
+        address = (await async_resolve(host))[0]
+    except NameLookupError:
+        _LOGGER.debug("Cannot resolve %s", host)
+        return 0, None, None
     for privileged in (True, False):
         try:
             result = await async_ping(
-                host, count=count, interval=0.5, timeout=2, privileged=privileged
+                address, count=count, interval=0.5, timeout=2, privileged=privileged
             )
         except SocketPermissionError:
             continue
-        except NameLookupError:
-            return 0, None
         except (ICMPLibError, OSError) as err:
             _LOGGER.debug("Ping to %s failed: %s", host, err)
-            return 0, None
+            return 0, None, address
         received = result.packets_received
-        return received, result.avg_rtt if received else None
+        return received, result.avg_rtt if received else None, address
     raise UpdateFailed("Home Assistant is not allowed to send pings (ICMP)")
 
 
@@ -122,7 +133,7 @@ class RackCoordinator(DataUpdateCoordinator[dict[str, PingState]]):
         async def check(host: str) -> PingState:
             async with slots:
                 now = dt_util.utcnow()
-                received, rtt = await _ping(host, count)
+                received, rtt, address = await _ping(host, count)
             if received:
                 self._cache.since[host] = (now, True)
             since, seen = self._cache.since.setdefault(host, (now, False))
@@ -132,6 +143,7 @@ class RackCoordinator(DataUpdateCoordinator[dict[str, PingState]]):
                 received,
                 rtt,
                 since if seen else None,
+                address,
             )
 
         hosts = list(self.targets)

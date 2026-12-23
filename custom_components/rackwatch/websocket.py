@@ -40,6 +40,8 @@ def _ping(pings: dict[str, PingState], host: str | None) -> dict[str, Any] | Non
     if (state := pings.get(host)) is None:
         return {"status": "pending"}
     return {
+        "host": host,
+        "address": state.address,
         "status": state.status,
         "sent": state.sent,
         "received": state.received,

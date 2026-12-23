@@ -10,5 +10,5 @@
   "issue_tracker": "https://github.com/Matthis/HARackWatch/issues",
   "loggers": ["icmplib"],
   "requirements": ["icmplib==3.0.4"],
-  "version": "0.2.0"
+  "version": "0.3.0"
 }

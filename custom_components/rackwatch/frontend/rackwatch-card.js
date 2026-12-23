@@ -8,7 +8,7 @@ const TEXT = {
     switch: "Switch", server: "Server", host: "Server with VMs", metal: "Bare-metal server", ups: "UPS",
     online: "Online", degraded: "Pings lost", offline: "Offline", none: "Not monitored", pending: "Checking",
     type: "Type", status: "Status", ping: "Ping", power: "Power", battery: "Battery", load: "Load", runtime: "Runtime", ups_status: "UPS status",
-    answered: (r, s) => `${r} of ${s} answered`, seen: "Last answer", never: "never",
+    answered: (r, s) => `${r} of ${s} answered`, seen: "Last answer", address: "Address", unresolved: "hostname not found", never: "never",
     total: "Total power", temperature: "Temperature",
     summary: (n, all) => `${n} of ${all} online`, free: (n) => `${n} U free`, on_battery: "On battery", missing: "unavailable",
     edit: "Edit rack", done: "Done", up: "Up", down: "Down", hide: "Hide", show: "Show", remove: "Delete", manage: "Add or edit devices",
@@ -20,7 +20,7 @@ const TEXT = {
     switch: "Switch", server: "Server", host: "Server mit VMs", metal: "Baremetal-Server", ups: "USV",
     online: "Online", degraded: "Pings verloren", offline: "Offline", none: "Nicht überwacht", pending: "Wird geprüft",
     type: "Typ", status: "Status", ping: "Ping", power: "Verbrauch", battery: "Akku", load: "Last", runtime: "Restlaufzeit", ups_status: "USV-Status",
-    answered: (r, s) => `${r} von ${s} beantwortet`, seen: "Letzte Antwort", never: "nie",
+    answered: (r, s) => `${r} von ${s} beantwortet`, seen: "Letzte Antwort", address: "Adresse", unresolved: "Hostname nicht gefunden", never: "nie",
     total: "Gesamtleistung", temperature: "Temperatur",
     summary: (n, all) => `${n} von ${all} online`, free: (n) => `${n} HE frei`, on_battery: "Akkubetrieb", missing: "nicht verfügbar",
     edit: "Rack bearbeiten", done: "Fertig", up: "Hoch", down: "Runter", hide: "Ausblenden", show: "Einblenden", remove: "Löschen", manage: "Geräte hinzufügen oder bearbeiten",
@@ -73,9 +73,13 @@ display:flex;flex-direction:column;justify-content:space-evenly;background:linea
 .lcd.degraded{color:#ffb454}.lcd.offline{color:#ff8a84}
 .ports{display:grid;grid-template-columns:repeat(8,9px);gap:2px;margin-left:auto;flex:none}
 .ports i{height:8px;background:var(--hole);border-radius:1px}
-.more{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:18px;overflow:hidden;max-height:calc((var(--h) - 1)*max(34px,9.6cqw) - 4px)}
+.more{position:relative;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:18px;overflow:hidden;max-height:calc((var(--h) - 1)*max(34px,9.6cqw) - 4px)}
 .more span{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .more .led{width:7px;height:7px}
+.dev.one{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
+.one .text{flex:1}.one .more{font-size:12px;line-height:14px;max-height:14px}
+.one .more:not(:empty){margin-top:1px}.one .text:has(.more:not(:empty)) b{font-size:14px;line-height:16px}
+.plus{font-size:12px;line-height:14px;opacity:.75}
 .vent{height:9px;background:repeating-linear-gradient(90deg,var(--hole) 0 3px,transparent 3px 7px);opacity:.55;border-radius:2px}
 .below{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .below h3{margin:0 0 4px;font-size:16px;font-weight:500;overflow-wrap:anywhere}
@@ -89,6 +93,8 @@ dd button{border:0;background:none;padding:0;text-decoration:underline;text-deco
 .err{color:var(--off)!important}
 `;
 const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
+// "web.example.org" is shown as "web" on the front, but addresses stay whole
+const short = (name) => (/^[\d.]+$/.test(name) || name.includes(" ") ? name : name.split(".")[0] || name);
 const led = (status) => `<i class="led ${status}"></i>`;
 
 class RackWatchCard extends HTMLElement {
@@ -111,6 +117,7 @@ class RackWatchCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card></ha-card>`;
     this._root = this.shadowRoot.querySelector("ha-card");
+    new ResizeObserver(() => this._count()).observe(this._root);
     this._root.addEventListener("click", (e) => this._click(e));
     this._root.addEventListener("pointerdown", (e) => this._grab(e));
     this._root.addEventListener("pointermove", (e) => this._move(e));
@@ -250,28 +257,42 @@ class RackWatchCard extends HTMLElement {
     const lcd = (value, tone = status) => `<span class="lcd ${tone}">${esc(value)}</span>`;
     let right = "";
     let more = "";
+    let light = status;
     if (device.type === "switch") right = `<span class="ports">${"<i></i>".repeat(16)}</span>`;
     if (device.type === "server") {
       const watts = this._watts(device);
       if (watts !== undefined) right = lcd(`${this._format(watts)} W`);
-      more = device.guests.length
-        ? `<div class="more">${device.guests.map((g) => `<span>${led(g.ping?.status || "none")}${esc(g.name)}</span>`).join("")}</div>`
-        : '<div class="vent"></div>';
+      if (device.height > 1) more = '<div class="vent"></div>';
+    }
+    if (device.type === "server" && device.guests.length) {
+      // On one unit there may not be room for all, so problems come first
+      const rank = (g) => ["offline", "degraded"].indexOf(g.ping?.status) + 1 || 3;
+      const guests = device.height > 1 ? device.guests : [...device.guests].sort((a, b) => rank(a) - rank(b));
+      more = `<div class="more vms">${guests.map((g) => `<span title="${esc(g.name)}">${led(g.ping?.status || "none")}${esc(short(g.name))}</span>`).join("")}</div>`;
     }
     if (device.type === "ups") {
       const battery = this._number(device, "battery_entity");
       const load = this._number(device, "load_entity");
       const runtime = this._runtime(device);
-      if (this._onBattery(device)) right = lcd(t.on_battery, "degraded");
-      else if (battery !== undefined) right = lcd(`${this._format(battery)} %`);
+      if (status !== "none") right = lcd(t[status]);
+      if (this._onBattery(device)) {
+        right = lcd(t.on_battery, "degraded");
+        light = "degraded";
+      }
       const values = [];
       if (battery !== undefined) values.push(`${t.battery} ${this._format(battery)} %`);
-      if (load !== undefined) values.push(`${t.load} ${this._format(load)} %`);
       if (runtime !== undefined) values.push(`${this._format(runtime)} min`);
+      if (load !== undefined) values.push(`${t.load} ${this._format(load)} %`);
       more = `<div class="more">${values.map((v) => `<span>${esc(v)}</span>`).join("")}</div>`;
     }
-    if (status === "offline") right = lcd(t.offline);
-    return `<div class="l">${led(status)}<b>${esc(device.name)}</b>${right}</div>${device.height > 1 ? more : ""}`;
+    if (status === "offline") {
+      right = lcd(t.offline);
+      light = status;
+    }
+    const name = `${led(light)}<b>${esc(device.name)}</b><span class="plus"></span>`;
+    return device.height > 1
+      ? `<div class="l">${name}${right}</div>${more}`
+      : `<div class="text"><div class="l">${name}</div>${more}</div>${right}`;
   }
 
   _rows(t) {
@@ -283,7 +304,7 @@ class RackWatchCard extends HTMLElement {
     for (let unit = units; unit > 0; ) {
       const device = at(unit);
       if (device) {
-        html += `<div class="row" style="--h:${device.height}">${nums(unit, device.height)}<button class="dev ${device.hidden ? "hid" : ""}" data-key="d-${esc(device.id)}" data-device="${esc(device.id)}" aria-pressed="${this._selected === device.id}">${this._face(device, t)}</button></div>`;
+        html += `<div class="row" style="--h:${device.height}">${nums(unit, device.height)}<button class="dev ${device.height > 1 ? "" : "one"} ${device.hidden ? "hid" : ""}" data-key="d-${esc(device.id)}" data-device="${esc(device.id)}" aria-pressed="${this._selected === device.id}">${this._face(device, t)}</button></div>`;
         unit -= device.height;
         continue;
       }
@@ -304,7 +325,9 @@ class RackWatchCard extends HTMLElement {
       [t.status, t[status]],
     ];
     if (device.ping && status !== "pending") {
-      rows.push([t.ping, t.answered(device.ping.received, device.ping.sent)]);
+      const { host, address } = device.ping;
+      rows.push([t.address, address === host ? esc(host) : `${esc(host)} (${address ? esc(address) : t.unresolved})`]);
+      if (address) rows.push([t.ping, t.answered(device.ping.received, device.ping.sent)]);
       if (status !== "online") {
         const seen = device.ping.last_seen;
         rows.push([t.seen, seen ? esc(new Date(seen).toLocaleString(this._hass.language)) : t.never]);
@@ -320,7 +343,10 @@ class RackWatchCard extends HTMLElement {
     sensor(t.load, "load_entity", show(this._number(device, "load_entity"), "%"));
     sensor(t.runtime, "runtime_entity", show(this._runtime(device), "min"));
     sensor(t.ups_status, "ups_status_entity", this._state(device, "ups_status_entity")?.state);
-    for (const guest of device.guests) rows.push([esc(guest.name), t[guest.ping?.status || "none"]]);
+    for (const guest of device.guests) {
+      const ping = guest.ping;
+      rows.push([esc(guest.name), `${t[ping?.status || "none"]}${ping?.sent && !ping.address ? ` (${t.unresolved})` : ""}`]);
+    }
     return `<div class="below"><h3>${esc(device.name)}</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`;
   }
 
@@ -361,7 +387,17 @@ class RackWatchCard extends HTMLElement {
     this._html = html;
     const key = this.shadowRoot.activeElement?.dataset.key;
     this._root.innerHTML = html;
+    this._count();
     if (key) this._root.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+
+  _count() {
+    // Show how many virtual machines did not fit on the front
+    for (const more of this._root.querySelectorAll(".vms")) {
+      const cut = [...more.children].filter((c) => c.offsetTop >= more.clientHeight - 4).length;
+      const plus = more.closest(".dev").querySelector(".plus");
+      plus.textContent = cut ? `+${cut}` : "";
+    }
   }
 
   /* Interaction */

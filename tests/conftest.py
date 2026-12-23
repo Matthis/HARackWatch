@@ -20,7 +20,7 @@ def answers():
 
     async def ping(host, count):
         received = values.get(host, 3)
-        return received, 1.0 if received else None
+        return received, 1.0 if received else None, "10.0.0.1"
 
     with patch("custom_components.rackwatch.coordinator._ping", ping):
         yield values

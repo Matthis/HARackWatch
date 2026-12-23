@@ -75,7 +75,7 @@ async def test_status_survives_adding_a_device(hass, rack):
 
     async def slow(host, count):
         await go.wait()
-        return count, 1.0
+        return count, 1.0, host
 
     with patch("custom_components.rackwatch.coordinator._ping", slow):
         new = sub("server", "late", 1)

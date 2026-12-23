@@ -76,4 +76,5 @@ class ReachableSensor(CoordinatorEntity[RackCoordinator], BinarySensorEntity):
             "packets_received": state.received,
             "round_trip_time_ms": state.rtt,
             "last_seen": state.last_seen,
+            "ip_address": state.address,
         }

@@ -1,11 +1,13 @@
 """Status rules and entities."""
 
 from datetime import timedelta
+from unittest.mock import patch
 
+from icmplib import NameLookupError
 import pytest
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.rackwatch.coordinator import rate
+from custom_components.rackwatch.coordinator import _ping as real_ping, rate
 
 
 @pytest.mark.parametrize(
@@ -39,3 +41,11 @@ async def test_orange_then_red_then_green(hass, rack, answers, freezer):
     assert hass.states.get("binary_sensor.pve_web").state == "on"
     answers["pve.lan"] = 3
     assert await tick() == ("on", "online")
+
+
+async def test_unknown_hostname():
+    with patch(
+        "custom_components.rackwatch.coordinator.async_resolve",
+        side_effect=NameLookupError("nope.lan"),
+    ):
+        assert await real_ping("nope.lan", 3) == (0, None, None)
