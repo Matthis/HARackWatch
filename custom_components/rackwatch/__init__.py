@@ -5,6 +5,7 @@ from typing import Any
 
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
+from homeassistant.config_entries import ConfigSubentry
 from homeassistant.const import Platform
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import config_validation as cv, entity_registry as er
@@ -12,7 +13,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
-from .const import CONF_HIDDEN, CONF_POSITION, DOMAIN, SIGNAL_CHANGED
+from .const import CONF_HIDDEN, CONF_POSITION, DOMAIN, SIGNAL_CHANGED, TYPE_SERVER
 from .coordinator import RackConfigEntry, RackCoordinator
 from .entity import unique_ids
 from .websocket import async_register_commands
@@ -31,6 +32,28 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     integration = await async_get_integration(hass, DOMAIN)
     add_extra_js_url(hass, f"{CARD_URL}?v={integration.version}")
     async_register_commands(hass)
+    return True
+
+
+async def async_migrate_entry(hass: HomeAssistant, entry: RackConfigEntry) -> bool:
+    """Turn firewalls, which had their own type up to 0.1.0, into servers."""
+    if entry.version == 1 and entry.minor_version < 2:
+        for old in list(entry.subentries.values()):
+            if old.subentry_type != "firewall":
+                continue
+            # The type of a subentry cannot be changed, so replace it
+            hass.config_entries.async_remove_subentry(entry, old.subentry_id)
+            hass.config_entries.async_add_subentry(
+                entry,
+                ConfigSubentry(
+                    data=old.data,
+                    subentry_id=old.subentry_id,
+                    subentry_type=TYPE_SERVER,
+                    title=old.title,
+                    unique_id=old.unique_id,
+                ),
+            )
+        hass.config_entries.async_update_entry(entry, minor_version=2)
     return True
 
 

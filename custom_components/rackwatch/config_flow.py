@@ -37,6 +37,7 @@ from .const import (
     CONF_POSITION,
     CONF_POWER,
     CONF_RUNTIME,
+    CONF_TEMPERATURE,
     CONF_TOLERATED,
     CONF_UNITS,
     CONF_UPS_STATUS,
@@ -72,6 +73,8 @@ RACK_FIELDS = {
     vol.Required(CONF_COUNT): _number(1, 10),
     vol.Required(CONF_TOLERATED): _number(0, 9),
     vol.Required(CONF_OFFLINE_MINUTES): _number(1, 1440, "min"),
+    vol.Optional(CONF_POWER): _sensor("power"),
+    vol.Optional(CONF_TEMPERATURE): _sensor("temperature"),
 }
 
 
@@ -86,6 +89,8 @@ def _rack_errors(values: dict[str, Any], lowest: int = 0) -> dict[str, str]:
 
 class RackWatchConfigFlow(ConfigFlow, domain=DOMAIN):
     """Add a rack."""
+
+    MINOR_VERSION = 2
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None

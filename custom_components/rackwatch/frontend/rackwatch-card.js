@@ -5,10 +5,11 @@
 customElements.whenDefined("home-assistant").then(() => {
 const TEXT = {
   en: {
-    switch: "Switch", firewall: "Firewall", server: "Server", host: "Server with VMs", metal: "Bare-metal server", ups: "UPS",
+    switch: "Switch", server: "Server", host: "Server with VMs", metal: "Bare-metal server", ups: "UPS",
     online: "Online", degraded: "Pings lost", offline: "Offline", none: "Not monitored", pending: "Checking",
     type: "Type", status: "Status", ping: "Ping", power: "Power", battery: "Battery", load: "Load", runtime: "Runtime", ups_status: "UPS status",
     answered: (r, s) => `${r} of ${s} answered`, seen: "Last answer", never: "never",
+    total: "Total power", temperature: "Temperature",
     summary: (n, all) => `${n} of ${all} online`, free: (n) => `${n} U free`, on_battery: "On battery", missing: "unavailable",
     edit: "Edit rack", done: "Done", up: "Up", down: "Down", hide: "Hide", show: "Show", remove: "Delete", manage: "Add or edit devices",
     hint: "Drag a device to free units, or select it.", confirm: (n) => `Delete ${n}?`, cancel: "Cancel",
@@ -16,10 +17,11 @@ const TEXT = {
     entry: "Rack", collapse: "Combine empty units", description: "Shows your server rack with status and power",
   },
   de: {
-    switch: "Switch", firewall: "Firewall", server: "Server", host: "Server mit VMs", metal: "Baremetal-Server", ups: "USV",
+    switch: "Switch", server: "Server", host: "Server mit VMs", metal: "Baremetal-Server", ups: "USV",
     online: "Online", degraded: "Pings verloren", offline: "Offline", none: "Nicht überwacht", pending: "Wird geprüft",
     type: "Typ", status: "Status", ping: "Ping", power: "Verbrauch", battery: "Akku", load: "Last", runtime: "Restlaufzeit", ups_status: "USV-Status",
     answered: (r, s) => `${r} von ${s} beantwortet`, seen: "Letzte Antwort", never: "nie",
+    total: "Gesamtleistung", temperature: "Temperatur",
     summary: (n, all) => `${n} von ${all} online`, free: (n) => `${n} HE frei`, on_battery: "Akkubetrieb", missing: "nicht verfügbar",
     edit: "Rack bearbeiten", done: "Fertig", up: "Hoch", down: "Runter", hide: "Ausblenden", show: "Einblenden", remove: "Löschen", manage: "Geräte hinzufügen oder bearbeiten",
     hint: "Ziehe ein Gerät auf freie HE oder wähle es aus.", confirm: (n) => `${n} löschen?`, cancel: "Abbrechen",
@@ -48,6 +50,8 @@ button{font:inherit;color:inherit;cursor:pointer}
 .icon[aria-pressed=true]{color:var(--pri)}
 svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rack{container-type:inline-size;background:var(--well);border:6px solid var(--rail);border-radius:6px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;background:var(--rail);color:#fff;padding:4px 6px 8px 24px;font-size:13px}
+.head span{display:flex;align-items:center;gap:6px}.head .lcd{margin:0;border:0}
 .row{display:flex;position:relative;height:calc(var(--h)*max(34px,9.6cqw))}
 .nums{width:24px;flex:none;display:grid;align-items:center;text-align:center;font-size:12px;background:var(--rail);color:#fff}
 .slot{flex:1;box-shadow:inset 0 -1px var(--rail);display:grid;place-items:center;color:var(--plate);font-size:13px}
@@ -65,11 +69,10 @@ display:flex;flex-direction:column;justify-content:space-evenly;background:linea
 .led.degraded{background:var(--warn);border-radius:2px}
 .led.offline{background:var(--off);border-radius:0;transform:rotate(45deg)}
 .led.none,.led.pending{background:none;border:2px solid var(--hole)}
-.lcd{margin-left:auto;flex:none;font-size:14px;font-variant-numeric:tabular-nums;background:#10222a;color:#8fe3ff;border-radius:3px;padding:1px 7px}
+.lcd{margin-left:auto;flex:none;font-size:14px;font-weight:400;font-variant-numeric:tabular-nums;background:#10222a;color:#8fe3ff;border-radius:3px;padding:1px 7px}
 .lcd.degraded{color:#ffb454}.lcd.offline{color:#ff8a84}
 .ports{display:grid;grid-template-columns:repeat(8,9px);gap:2px;margin-left:auto;flex:none}
 .ports i{height:8px;background:var(--hole);border-radius:1px}
-.ports.few{grid-template-columns:repeat(4,12px)}.ports.few i{height:11px}
 .more{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:18px;overflow:hidden;max-height:calc((var(--h) - 1)*max(34px,9.6cqw) - 4px)}
 .more span{display:flex;align-items:center;gap:4px;white-space:nowrap}
 .more .led{width:7px;height:7px}
@@ -186,6 +189,33 @@ class RackWatchCard extends HTMLElement {
     return value * (units ? units[state.attributes.unit_of_measurement] ?? 1 : 1);
   }
 
+  _total() {
+    const { entities, devices } = this._rack;
+    if (entities.power_entity) return { entity: entities.power_entity, watts: this._watts(this._rack) };
+    // Hidden servers use power too
+    const metered = devices.filter((d) => d.entities.power_entity);
+    const known = metered.map((d) => this._watts(d)).filter((w) => w !== undefined);
+    if (!metered.length) return undefined;
+    return { watts: known.length ? known.reduce((a, b) => a + b, 0) : undefined, partial: known.length < metered.length };
+  }
+
+  _head(t) {
+    const parts = [];
+    const lcd = (label, value, entity) => {
+      const tag = entity ? "button" : "b";
+      const link = entity ? ` data-key="r-${esc(entity)}" data-entity="${esc(entity)}"` : "";
+      parts.push(`<span>${label}<${tag} class="lcd ${value === undefined ? "offline" : ""}"${link}>${value === undefined ? t.missing : esc(value)}</${tag}></span>`);
+    };
+    const total = this._total();
+    if (total) lcd(t.total, total.watts === undefined ? undefined : `${total.partial ? "≥ " : ""}${this._format(total.watts)} W`, total.entity);
+    if (this._rack.entities.temperature_entity) {
+      const state = this._state(this._rack, "temperature_entity");
+      const value = this._number(this._rack, "temperature_entity");
+      lcd(t.temperature, value === undefined ? undefined : `${this._format(value, 1)} ${state.attributes.unit_of_measurement || "°C"}`, this._rack.entities.temperature_entity);
+    }
+    return parts.length ? `<div class="head">${parts.join("")}</div>` : "";
+  }
+
   _watts(device) {
     return this._number(device, "power_entity", WATTS);
   }
@@ -221,7 +251,6 @@ class RackWatchCard extends HTMLElement {
     let right = "";
     let more = "";
     if (device.type === "switch") right = `<span class="ports">${"<i></i>".repeat(16)}</span>`;
-    if (device.type === "firewall") right = `<span class="ports few">${"<i></i>".repeat(4)}</span>`;
     if (device.type === "server") {
       const watts = this._watts(device);
       if (watts !== undefined) right = lcd(`${this._format(watts)} W`);
@@ -315,16 +344,14 @@ class RackWatchCard extends HTMLElement {
     else if (rack) {
       const visible = rack.devices.filter((d) => !d.hidden);
       const checked = visible.filter((d) => !["none", "pending"].includes(this._status(d)));
-      const watts = visible.map((d) => this._watts(d)).filter((w) => w !== undefined);
       const summary = [];
       if (checked.length) summary.push(t.summary(checked.filter((d) => this._status(d) !== "offline").length, checked.length));
-      if (watts.length) summary.push(`${this._format(watts.reduce((a, b) => a + b, 0))} W`);
       const device = rack.devices.find((d) => d.id === this._selected && (this._edit || !d.hidden));
       const label = this._edit ? t.done : t.edit;
       const pencil = this._hass.user?.is_admin
         ? `<button class="icon" data-key="edit" data-act="edit" aria-pressed="${!!this._edit}" aria-label="${label}" title="${label}">${icon(this._edit ? "M5 13l4 4L19 7" : "M4 20h4L19 9l-4-4L4 16zM13 7l4 4")}</button>`
         : "";
-      html = `<div class="top"><b>${esc(rack.name)}</b><span>${summary.join(", ")}</span>${pencil}</div><div class="rack ${this._edit ? "edit" : ""}">${this._rows(t)}</div>`;
+      html = `<div class="top"><b>${esc(rack.name)}</b><span>${summary.join(", ")}</span>${pencil}</div><div class="rack ${this._edit ? "edit" : ""}">${this._head(t)}${this._rows(t)}</div>`;
       if (this._edit) html += this._tools(device, t);
       else if (device) html += this._details(device, t);
       else if (!rack.devices.length) html += `<div class="below"><p>${t.empty}</p></div>`;
@@ -451,6 +478,13 @@ if (!customElements.get("rackwatch-card")) {
     name: "RackWatch",
     description: text(navigator.language).description,
     documentationURL: "https://github.com/Matthis/HARackWatch",
+    // Offered when one of our entities is picked in the "add card" dialog
+    getEntitySuggestion: (hass, id) => {
+      const entity = hass.entities?.[id];
+      if (entity?.platform !== "rackwatch") return null;
+      const entry = hass.devices?.[entity.device_id]?.primary_config_entry;
+      return { config: { type: "custom:rackwatch-card", ...(entry && { entry }) } };
+    },
   });
 }
 });

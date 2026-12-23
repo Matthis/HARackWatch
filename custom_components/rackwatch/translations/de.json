@@ -9,12 +9,15 @@
           "interval": "Ping-Intervall",
           "count": "Pings pro Prüfung",
           "tolerated": "Verlorene Pings, die noch als online gelten",
-          "offline_minutes": "Offline nach"
+          "offline_minutes": "Offline nach",
+          "power_entity": "Sensor für Gesamtleistung",
+          "temperature_entity": "Temperatursensor"
         },
         "data_description": {
           "units": "4 bis 42 HE.",
           "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
-          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot."
+          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot.",
+          "power_entity": "Leer lassen, um die Leistungssensoren der Server zusammenzuzählen."
         }
       }
     },
@@ -31,12 +34,15 @@
           "interval": "Ping-Intervall",
           "count": "Pings pro Prüfung",
           "tolerated": "Verlorene Pings, die noch als online gelten",
-          "offline_minutes": "Offline nach"
+          "offline_minutes": "Offline nach",
+          "power_entity": "Sensor für Gesamtleistung",
+          "temperature_entity": "Temperatursensor"
         },
         "data_description": {
           "units": "4 bis 42 HE.",
           "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
-          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot."
+          "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot.",
+          "power_entity": "Leer lassen, um die Leistungssensoren der Server zusammenzuzählen."
         }
       }
     },
@@ -68,49 +74,6 @@
         },
         "reconfigure": {
           "title": "Switch bearbeiten",
-          "data": {
-            "name": "Name",
-            "host": "IP-Adresse oder Hostname",
-            "height": "Höhe (HE)",
-            "position": "Unterste HE"
-          },
-          "data_description": {
-            "host": "Leer lassen, um nicht zu pingen.",
-            "position": "HE 1 ist ganz unten."
-          }
-        }
-      },
-      "error": {
-        "name_missing": "Gib einen Namen ein.",
-        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
-      },
-      "abort": {
-        "rack_full": "Das Rack ist voll.",
-        "reconfigure_successful": "Gerät aktualisiert."
-      }
-    },
-    "firewall": {
-      "entry_type": "Firewall",
-      "initiate_flow": {
-        "user": "Firewall hinzufügen",
-        "reconfigure": "Firewall bearbeiten"
-      },
-      "step": {
-        "user": {
-          "title": "Firewall hinzufügen",
-          "data": {
-            "name": "Name",
-            "host": "IP-Adresse oder Hostname",
-            "height": "Höhe (HE)",
-            "position": "Unterste HE"
-          },
-          "data_description": {
-            "host": "Leer lassen, um nicht zu pingen.",
-            "position": "HE 1 ist ganz unten."
-          }
-        },
-        "reconfigure": {
-          "title": "Firewall bearbeiten",
           "data": {
             "name": "Name",
             "host": "IP-Adresse oder Hostname",

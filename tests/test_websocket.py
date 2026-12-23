@@ -1,6 +1,10 @@
 """Commands of the card."""
 
-from .conftest import device
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.rackwatch.const import DEFAULTS, DOMAIN
+
+from .conftest import device, sub
 
 
 async def test_card(hass, rack, hass_ws_client, hass_client):
@@ -12,6 +16,7 @@ async def test_card(hass, rack, hass_ws_client, hass_client):
     assert (await ws.receive_json())["success"]
     shown = (await ws.receive_json())["event"]
     assert shown["units"] == 12
+    assert shown["entities"] == {}
     assert [g["ping"]["status"] for g in shown["devices"][1]["guests"]] == ["online"] * 2
 
     async def call(id_, action, **data):
@@ -60,3 +65,26 @@ async def test_only_admins_edit(hass, rack, hass_ws_client, hass_read_only_acces
         }
     )
     assert (await ws.receive_json())["error"]["code"] == "unauthorized"
+
+
+async def test_firewall_becomes_server(hass, hass_ws_client):
+    entry = MockConfigEntry(
+        domain=DOMAIN,
+        minor_version=1,
+        options={**DEFAULTS, "temperature_entity": "sensor.rack"},
+        subentries_data=[sub("firewall", "fw", 3)],
+    )
+    entry.add_to_hass(hass)
+    before = device(entry, "fw")
+    assert await hass.config_entries.async_setup(entry.entry_id)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    after = device(entry, "fw")
+    assert after.subentry_type == "server"
+    assert (after.subentry_id, after.data) == (before.subentry_id, before.data)
+    assert hass.states.get("binary_sensor.fw_connectivity").state == "on"
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "rackwatch/subscribe"})
+    await ws.receive_json()
+    shown = (await ws.receive_json())["event"]
+    assert shown["entities"] == {"temperature_entity": "sensor.rack"}

@@ -9,12 +9,15 @@
           "interval": "Ping interval",
           "count": "Pings per check",
           "tolerated": "Lost pings that still count as online",
-          "offline_minutes": "Offline after"
+          "offline_minutes": "Offline after",
+          "power_entity": "Total power sensor",
+          "temperature_entity": "Temperature sensor"
         },
         "data_description": {
           "units": "4 to 42 units.",
           "tolerated": "If more pings are lost, the device turns orange.",
-          "offline_minutes": "Turns red after this time without any answer."
+          "offline_minutes": "Turns red after this time without any answer.",
+          "power_entity": "Leave empty to add up the power sensors of the servers."
         }
       }
     },
@@ -31,12 +34,15 @@
           "interval": "Ping interval",
           "count": "Pings per check",
           "tolerated": "Lost pings that still count as online",
-          "offline_minutes": "Offline after"
+          "offline_minutes": "Offline after",
+          "power_entity": "Total power sensor",
+          "temperature_entity": "Temperature sensor"
         },
         "data_description": {
           "units": "4 to 42 units.",
           "tolerated": "If more pings are lost, the device turns orange.",
-          "offline_minutes": "Turns red after this time without any answer."
+          "offline_minutes": "Turns red after this time without any answer.",
+          "power_entity": "Leave empty to add up the power sensors of the servers."
         }
       }
     },
@@ -68,49 +74,6 @@
         },
         "reconfigure": {
           "title": "Edit switch",
-          "data": {
-            "name": "Name",
-            "host": "IP address or hostname",
-            "height": "Height (units)",
-            "position": "Lowest unit"
-          },
-          "data_description": {
-            "host": "Leave empty to skip the ping.",
-            "position": "Unit 1 is at the bottom."
-          }
-        }
-      },
-      "error": {
-        "name_missing": "Enter a name.",
-        "position_occupied": "The device does not fit here. Choose free units inside the rack."
-      },
-      "abort": {
-        "rack_full": "The rack is full.",
-        "reconfigure_successful": "Device updated."
-      }
-    },
-    "firewall": {
-      "entry_type": "Firewall",
-      "initiate_flow": {
-        "user": "Add firewall",
-        "reconfigure": "Edit firewall"
-      },
-      "step": {
-        "user": {
-          "title": "Add firewall",
-          "data": {
-            "name": "Name",
-            "host": "IP address or hostname",
-            "height": "Height (units)",
-            "position": "Lowest unit"
-          },
-          "data_description": {
-            "host": "Leave empty to skip the ping.",
-            "position": "Unit 1 is at the bottom."
-          }
-        },
-        "reconfigure": {
-          "title": "Edit firewall",
           "data": {
             "name": "Name",
             "host": "IP address or hostname",

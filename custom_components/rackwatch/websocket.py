@@ -18,6 +18,7 @@ from .const import (
     CONF_UNITS,
     DOMAIN,
     ENTITY_KEYS,
+    RACK_ENTITY_KEYS,
     SIGNAL_CHANGED,
 )
 from .coordinator import PingState, RackConfigEntry
@@ -65,6 +66,9 @@ def _rack(hass: HomeAssistant, entry_id: str | None) -> dict[str, Any] | None:
         "entry_id": entry.entry_id,
         "name": entry.title,
         "units": entry.options[CONF_UNITS],
+        "entities": {
+            k: entry.options[k] for k in RACK_ENTITY_KEYS if entry.options.get(k)
+        },
         "devices": [
             {
                 "id": s.subentry_id,

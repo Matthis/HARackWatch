@@ -48,6 +48,7 @@ async def rack(hass):
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Rack",
+        minor_version=2,
         options=dict(DEFAULTS),
         subentries_data=[
             sub("switch", "sw", 12),

@@ -2,12 +2,14 @@
 
 # RackWatch
 
-Shows your server rack as a card in Home Assistant: switches, firewalls, servers with their VMs, and UPSs, each with its reachability and, if you like, its power consumption.
+Shows your server rack as a card in Home Assistant: switches, servers with their VMs, and UPSs, each with its reachability and, if you like, its power consumption.
 
 - Racks from 4 to 42 U, and more than one if you need it
 - Move devices by drag and drop, hide them or delete them
 - Ping for devices and VMs with three states: online, pings lost and offline
 - Power consumption per server from an existing power sensor, such as a Shelly
+- Total power of the rack, from its own sensor or added up from the servers
+- Temperature of the rack from an existing sensor
 - UPS battery level, load and remaining runtime, for example from the NUT integration
 - Interface in English and German
 
@@ -28,10 +30,12 @@ Copy `custom_components/rackwatch` to the `custom_components` folder of your Hom
 ## Setup
 
 1. Go to **Settings > Devices & services > Add integration**, search for RackWatch and create a rack.
-2. On the integration page, add a switch, firewall, server or UPS.
-3. Add the **RackWatch** card to your dashboard. If you have several racks, add one card per rack and choose the rack in the card settings.
+2. On the integration page, add a switch, server or UPS. A firewall such as OPNsense is added as a server.
+3. Add the **RackWatch** card to your dashboard. It becomes available once a rack exists. In the dialog, open the **By card** tab and search for RackWatch. If it is missing from the list, reload the page without the browser cache. If you have several racks, add one card per rack and choose the rack in the card settings.
 
 Unit 1 is at the bottom. For a device that takes up several units, enter the lowest one.
+
+**Total power and temperature** are set in the rack settings. Without a sensor for the total power, the card adds up the servers. A ≥ in front of the value means that a server sensor currently has no value.
 
 **VMs** are entered on the server, one per entry: either just the hostname or `name = IP address`. A server without VMs counts as bare metal.
 
