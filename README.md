@@ -1,55 +1,55 @@
-<img src="custom_components/rackwatch/brand/icon.png" alt="RackWatch-Logo" width="128">
+<img src="custom_components/rackwatch/brand/icon.png" alt="RackWatch logo" width="128">
 
 # RackWatch
 
-Zeigt dein Server-Rack als Karte in Home Assistant: Switches, Firewalls, Server mit ihren VMs und USVs, jeweils mit Erreichbarkeit und auf Wunsch mit Stromverbrauch.
+Shows your server rack as a card in Home Assistant: switches, firewalls, servers with their VMs, and UPSs, each with its reachability and, if you like, its power consumption.
 
-- Racks von 4 bis 42 HE, auch mehrere
-- Geräte per Drag & Drop verschieben, ausblenden und löschen
-- Ping für Geräte und VMs mit den Zuständen online, Pings verloren und offline
-- Verbrauch pro Server aus einem vorhandenen Leistungssensor, zum Beispiel von einem Shelly
-- Akkustand, Last und Restlaufzeit der USV, zum Beispiel aus der NUT-Integration
-- Oberfläche auf Deutsch und Englisch
+- Racks from 4 to 42 U, and more than one if you need it
+- Move devices by drag and drop, hide them or delete them
+- Ping for devices and VMs with three states: online, pings lost and offline
+- Power consumption per server from an existing power sensor, such as a Shelly
+- UPS battery level, load and remaining runtime, for example from the NUT integration
+- Interface in English and German
 
-Benötigt Home Assistant 2026.10 oder neuer.
+Requires Home Assistant 2026.10 or newer.
 
 ## Installation
 
-### Über HACS
+### With HACS
 
-1. In HACS im Menü **Benutzerdefinierte Repositories** öffnen.
-2. `https://github.com/Matthis/HARackWatch` mit dem Typ **Integration** hinzufügen.
-3. RackWatch herunterladen und Home Assistant neu starten.
+1. In HACS, open **Custom repositories** from the menu.
+2. Add `https://github.com/Matthis/HARackWatch` with the type **Integration**.
+3. Download RackWatch and restart Home Assistant.
 
-### Von Hand
+### Manually
 
-Kopiere `custom_components/rackwatch` in den Ordner `custom_components` deiner Home-Assistant-Konfiguration und starte Home Assistant neu.
+Copy `custom_components/rackwatch` to the `custom_components` folder of your Home Assistant configuration and restart Home Assistant.
 
-## Einrichtung
+## Setup
 
-1. Unter **Einstellungen > Geräte & Dienste > Integration hinzufügen** nach RackWatch suchen und ein Rack anlegen.
-2. Auf der Seite der Integration Switch, Firewall, Server oder USV hinzufügen.
-3. Im Dashboard die Karte **RackWatch** hinzufügen. Bei mehreren Racks legst du pro Rack eine Karte an und wählst das Rack in der Karte aus.
+1. Go to **Settings > Devices & services > Add integration**, search for RackWatch and create a rack.
+2. On the integration page, add a switch, firewall, server or UPS.
+3. Add the **RackWatch** card to your dashboard. If you have several racks, add one card per rack and choose the rack in the card settings.
 
-HE 1 ist ganz unten. Bei einem Gerät mit mehreren HE gibst du die unterste an.
+Unit 1 is at the bottom. For a device that takes up several units, enter the lowest one.
 
-**VMs** trägst du beim Server ein, eine pro Eintrag: entweder nur den Hostnamen oder `Name = IP-Adresse`. Ohne VMs gilt der Server als Baremetal.
+**VMs** are entered on the server, one per entry: either just the hostname or `name = IP address`. A server without VMs counts as bare metal.
 
-**USV über NUT:** Die NUT-Integration legt den Sensor für die Restlaufzeit deaktiviert an. Aktiviere ihn dort, bevor du ihn auswählst. Eine USV ohne eigene IP-Adresse gilt als online, solange ihre Sensoren Werte liefern.
+**UPS with NUT:** the NUT integration creates the remaining runtime sensor disabled. Enable it there before you select it. A UPS without its own IP address counts as online as long as its sensors report values.
 
 ## Status
 
-| Farbe | Bedeutung mit den Standardwerten |
+| Color | Meaning with the default settings |
 |---|---|
-| Grün | höchstens 1 von 3 Pings verloren |
-| Orange | mindestens 2 von 3 Pings verloren |
-| Rot | seit 5 Minuten keine Antwort |
+| Green | at most 1 of 3 pings lost |
+| Orange | at least 2 of 3 pings lost |
+| Red | no answer for 5 minutes |
 
-Gepingt wird alle 60 Sekunden. Alle Werte änderst du in den Einstellungen des Racks.
+Pings are sent every 60 seconds. You can change all of these values in the rack settings.
 
-Jedes Gerät mit Adresse und jede VM bekommt einen Binärsensor für Automationen. Er ist aus, wenn das Gerät offline ist. Das Attribut `status` enthält `online`, `degraded` oder `offline`.
+Every device with an address and every VM gets a binary sensor for automations. It is off when the device is offline. Its `status` attribute is `online`, `degraded` or `offline`.
 
-## Entwicklung
+## Development
 
 ```sh
 uv venv --python 3.14 .venv
@@ -57,4 +57,4 @@ uv pip install --python .venv/bin/python pytest-homeassistant-custom-component h
 .venv/bin/python -m pytest
 ```
 
-Die Versionen müssen zu `package_constraints.txt` der installierten Home-Assistant-Version passen.
+The versions must match `package_constraints.txt` of the installed Home Assistant version.
