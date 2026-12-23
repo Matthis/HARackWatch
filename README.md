@@ -1,6 +1,4 @@
-<img src="custom_components/rackwatch/brand/icon.png" alt="RackWatch logo" width="128">
-
-# RackWatch
+<h1><img src="https://raw.githubusercontent.com/Matthis/HARackWatch/main/custom_components/rackwatch/brand/icon.png" alt="" width="72" align="center"> RackWatch</h1>
 
 Shows your server rack as a card in Home Assistant: switches, servers with their VMs, and UPSs, each with its reachability and, if you like, its power consumption.
 
@@ -13,7 +11,20 @@ Shows your server rack as a card in Home Assistant: switches, servers with their
 - UPS battery level, load and remaining runtime, for example from the NUT integration
 - Interface in English and German
 
-Requires Home Assistant 2026.10 or newer.
+![RackWatch card on a Home Assistant dashboard, next to gauges for temperature and UPS load](https://raw.githubusercontent.com/Matthis/HARackWatch/main/docs/dashboard.png)
+
+## Screenshots
+
+| Details in dark mode | Something is wrong | Edit mode |
+|:---:|:---:|:---:|
+| <img src="https://raw.githubusercontent.com/Matthis/HARackWatch/main/docs/details-dark.png" alt="Rack in dark mode with the details of a server and its VMs" width="260"> | <img src="https://raw.githubusercontent.com/Matthis/HARackWatch/main/docs/problems.png" alt="Rack with an offline NAS, an offline VM, a server that loses pings and a UPS on battery" width="260"> | <img src="https://raw.githubusercontent.com/Matthis/HARackWatch/main/docs/edit.png" alt="Rack in edit mode with buttons to move, hide and delete a server" width="260"> |
+| Select a device to see its status, power and VMs. | Red is offline, orange is losing pings. The UPS runs on battery. | Drag devices to free units, hide them or delete them. |
+
+The screenshots show sample data.
+
+## Requirements
+
+Home Assistant 2026.10 or newer.
 
 ## Installation
 
