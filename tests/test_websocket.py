@@ -49,6 +49,11 @@ async def test_card(hass, rack, hass_ws_client, hass_client):
     assert len(rack.subentries) == 1
     assert hass.states.get("binary_sensor.pve_connectivity") is None
 
+    # A card that shows a removed rack must hear about it
+    await hass.config_entries.async_remove(rack.entry_id)
+    while (await ws.receive_json(timeout=2))["event"] is not None:
+        pass
+
     http = await hass_client()
     response = await http.get("/rackwatch/rackwatch-card.js")
     assert response.status == 200

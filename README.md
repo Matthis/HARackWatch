@@ -70,11 +70,14 @@ Pings are sent every 60 seconds. You can change all of these values in the rack 
 
 Every device with an address and every VM gets a binary sensor for automations. It is off when the device is offline. Its `status` attribute is `online`, `degraded` or `offline`.
 
+RackWatch remembers since when a device has been silent, so a restart of Home Assistant does not make an offline device look reachable again.
+
 ## A device is offline although it is running
 
 Select the device in the card and look at its address:
 
 - **Hostname not found:** Home Assistant cannot resolve the name. Enter the IP address instead, or fix the DNS server that Home Assistant uses.
+- **The card says that Home Assistant could not send pings:** Home Assistant lacks the permission to send ICMP packets. In a container, start it with the `NET_RAW` capability or in privileged mode.
 - **An IP address is shown, but no pings are answered:** something blocks the pings between Home Assistant and the device, usually a firewall rule between networks. Allow ICMP echo requests from Home Assistant.
 
 A ping from your own computer does not prove much, because it may be in a different network and use a different DNS server.

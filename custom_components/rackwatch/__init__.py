@@ -14,7 +14,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_HIDDEN, CONF_POSITION, DOMAIN, SIGNAL_CHANGED, TYPE_SERVER
-from .coordinator import RackConfigEntry, RackCoordinator
+from .coordinator import RackConfigEntry, RackCoordinator, async_forget
 from .entity import unique_ids
 from .websocket import async_register_commands
 
@@ -81,6 +81,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: RackConfigEntry) -> bool
     entry.async_on_unload(entry.add_update_listener(changed))
 
     coordinator = RackCoordinator(hass, entry)
+    await coordinator.async_restore()
     entry.runtime_data = coordinator
 
     # Drop entities of virtual machines and hosts that were removed
@@ -112,5 +113,6 @@ async def async_unload_entry(hass: HomeAssistant, entry: RackConfigEntry) -> boo
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: RackConfigEntry) -> None:
-    """Forget the ping history of a removed rack."""
-    hass.data.get(DOMAIN, {}).pop(entry.entry_id, None)
+    """Forget the ping history of a removed rack and tell the cards."""
+    await async_forget(hass, entry.entry_id)
+    async_dispatcher_send(hass, SIGNAL_CHANGED)

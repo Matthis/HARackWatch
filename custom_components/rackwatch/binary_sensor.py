@@ -38,6 +38,10 @@ class ReachableSensor(CoordinatorEntity[RackCoordinator], BinarySensorEntity):
 
     _attr_has_entity_name = True
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
+    # These change with every ping and would fill the database
+    _unrecorded_attributes = frozenset(
+        {"packets_sent", "packets_received", "round_trip_time_ms", "last_seen"}
+    )
 
     def __init__(
         self, coordinator: RackCoordinator, subentry: ConfigSubentry, target: Target

@@ -61,13 +61,17 @@ def _rack(hass: HomeAssistant, entry_id: str | None) -> dict[str, Any] | None:
     )
     if entry is None:
         return None
-    pings = (
-        entry.runtime_data.data if entry.state is ConfigEntryState.LOADED else {}
+    coordinator = (
+        entry.runtime_data if entry.state is ConfigEntryState.LOADED else None
     )
+    # After a failed round the old results say nothing about now
+    failed = coordinator is not None and not coordinator.last_update_success
+    pings = coordinator.data if coordinator and not failed else {}
     return {
         "entry_id": entry.entry_id,
         "name": entry.title,
         "units": entry.options[CONF_UNITS],
+        "error": failed,
         "entities": {
             k: entry.options[k] for k in RACK_ENTITY_KEYS if entry.options.get(k)
         },

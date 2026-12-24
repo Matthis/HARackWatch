@@ -10,10 +10,12 @@ const TEXT = {
     type: "Type", status: "Status", ping: "Ping", power: "Power", battery: "Battery", load: "Load", runtime: "Runtime", ups_status: "UPS status",
     answered: (r, s) => `${r} of ${s} answered`, seen: "Last answer", address: "Address", unresolved: "hostname not found", never: "never",
     total: "Total power", temperature: "Temperature",
-    summary: (n, all) => `${n} of ${all} online`, free: (n) => `${n} U free`, on_battery: "On battery", missing: "unavailable",
+    summary: (n, all) => `${n} of ${all} online`, vm_off: (n) => `${n} ${n > 1 ? "VMs" : "VM"} offline`,
+    free: (n) => `${n} U free`, on_battery: "On battery", missing: "unavailable",
     edit: "Edit rack", done: "Done", up: "Up", down: "Down", hide: "Hide", show: "Show", remove: "Delete", manage: "Add or edit devices",
     hint: "Drag a device to free units, or select it.", confirm: (n) => `Delete ${n}?`, cancel: "Cancel",
     empty: "No devices yet.", no_rack: "No rack found. Add RackWatch under Settings, Devices & services.", failed: "The change was not saved.",
+    no_ping: "Home Assistant could not send pings, so the status is unknown. The log has details.",
     entry: "Rack", collapse: "Combine empty units", description: "Shows your server rack with status and power",
   },
   de: {
@@ -22,10 +24,12 @@ const TEXT = {
     type: "Typ", status: "Status", ping: "Ping", power: "Verbrauch", battery: "Akku", load: "Last", runtime: "Restlaufzeit", ups_status: "USV-Status",
     answered: (r, s) => `${r} von ${s} beantwortet`, seen: "Letzte Antwort", address: "Adresse", unresolved: "Hostname nicht gefunden", never: "nie",
     total: "Gesamtleistung", temperature: "Temperatur",
-    summary: (n, all) => `${n} von ${all} online`, free: (n) => `${n} HE frei`, on_battery: "Akkubetrieb", missing: "nicht verfügbar",
+    summary: (n, all) => `${n} von ${all} online`, vm_off: (n) => `${n} ${n > 1 ? "VMs" : "VM"} offline`,
+    free: (n) => `${n} HE frei`, on_battery: "Akkubetrieb", missing: "nicht verfügbar",
     edit: "Rack bearbeiten", done: "Fertig", up: "Hoch", down: "Runter", hide: "Ausblenden", show: "Einblenden", remove: "Löschen", manage: "Geräte hinzufügen oder bearbeiten",
     hint: "Ziehe ein Gerät auf freie HE oder wähle es aus.", confirm: (n) => `${n} löschen?`, cancel: "Abbrechen",
     empty: "Noch keine Geräte.", no_rack: "Kein Rack gefunden. Füge RackWatch unter Einstellungen, Geräte & Dienste hinzu.", failed: "Die Änderung wurde nicht gespeichert.",
+    no_ping: "Home Assistant konnte keine Pings senden, deshalb ist der Status unbekannt. Details stehen im Protokoll.",
     entry: "Rack", collapse: "Leere HE zusammenfassen", description: "Zeigt dein Server-Rack mit Status und Verbrauch",
   },
 };
@@ -33,69 +37,104 @@ const text = (lang) => TEXT[(lang || "en").slice(0, 2)] || TEXT.en;
 const esc = (value) => String(value).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const MINUTES = { s: 1 / 60, min: 1, h: 60, d: 1440 };
 const WATTS = { mW: 0.001, W: 1, kW: 1000, MW: 1e6 };
+const RETRY = 3000;
 
+// Colours switch with the dark attribute, which also works in browsers without light-dark()
+const SCREW = "var(--screw1) 0 1px,var(--screw2) 1.4px 3.1px,transparent 3.6px";
+// Three square holes per unit, as on a real rail
+const HOLES = "repeating-linear-gradient(transparent 0 calc(var(--u)/6 - 2px),var(--hole) 0 calc(var(--u)/6 + 2px),transparent 0 calc(var(--u)/3))";
 const STYLE = `
-:host{--ok:light-dark(#1f9d4d,#43d17a);--warn:light-dark(#e07a00,#ffa02e);--off:light-dark(#d32f2f,#ff5c54);
---well:light-dark(#c5cacd,#0a0b0c);--rail:light-dark(#646c72,#2b2e31);--p1:light-dark(#fbfcfc,#45494d);--p2:light-dark(#dfe3e5,#303337);
---hole:light-dark(#4b5257,#0e0f10);--plate:light-dark(#1b1d1f,#ececec);
+:host{--ok:#1f9d4d;--warn:#e07a00;--off:#d32f2f;
+--frame1:#6d767e;--frame2:#4d555c;--well:#b3bbc0;--shade:#0000003d;
+--p1:#fff;--p2:#eff2f4;--p3:#d9dee2;--ear1:#e7eaec;--ear2:#c8ced2;--hi:#fff;--lo:#0000002e;
+--screw1:#fafbfb;--screw2:#7a838a;--hole:#394045;--chip:#0000000f;--plate:#1b1d1f;
 --soft:var(--secondary-text-color);--line:var(--divider-color);--pri:var(--primary-color)}
+:host([dark]){--ok:#43d17a;--warn:#ffa02e;--off:#ff5c54;
+--frame1:#3d4247;--frame2:#25282b;--well:#050607;--shade:#000000b8;
+--p1:#52575d;--p2:#3d4146;--p3:#2c2f33;--ear1:#3b3f44;--ear2:#26292c;--hi:#ffffff30;--lo:#00000090;
+--screw1:#a2a9af;--screw2:#131517;--hole:#0a0b0c;--chip:#00000047;--plate:#eceff1}
 *{box-sizing:border-box;min-width:0}
 ha-card{padding:14px;color:var(--primary-text-color)}
 button{font:inherit;color:inherit;cursor:pointer}
 :focus-visible{outline:2px solid var(--pri);outline-offset:2px}
 .top{display:flex;align-items:center;gap:8px;margin-bottom:12px}
 .top b{font-weight:500;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.top span{margin-left:auto;color:var(--soft);font-size:14px;text-align:right}
+.sum{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--soft);font-size:14px;text-align:right}
+.sum.degraded,.sum.offline{color:inherit;font-weight:500}
 .icon{border:0;background:none;width:40px;height:40px;flex:none;padding:9px;border-radius:50%;color:var(--soft)}
 .icon[aria-pressed=true]{color:var(--pri)}
 svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.rack{container-type:inline-size;background:var(--well);border:6px solid var(--rail);border-radius:6px}
-.head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;background:var(--rail);color:#fff;padding:4px 6px 8px 24px;font-size:13px}
+.err{margin:0 0 10px;color:var(--off);font-size:14px}
+.rack{container-type:inline-size;position:relative;margin-bottom:8px;border-radius:10px 10px 5px 5px;background:var(--frame2);box-shadow:0 1px 3px #0006}
+.rack::after{content:"";position:absolute;inset:auto 16px -6px;height:6px;border-radius:0 0 3px 3px;
+background:linear-gradient(90deg,var(--frame2) 0 28px,transparent 28px calc(100% - 28px),var(--frame2) calc(100% - 28px))}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:4px 12px;min-height:12px;padding:6px 14px 7px 30px;
+color:#fff;font-size:13px;border-radius:10px 10px 0 0;background:linear-gradient(var(--frame1),var(--frame2));box-shadow:inset 0 1px #ffffff38}
+.head:empty{padding:0}
 .head span{display:flex;align-items:center;gap:6px}.head .lcd{margin:0;border:0}
-.row{display:flex;position:relative;height:calc(var(--h)*max(34px,9.6cqw))}
-.nums{width:24px;flex:none;display:grid;align-items:center;text-align:center;font-size:12px;background:var(--rail);color:#fff}
-.slot{flex:1;box-shadow:inset 0 -1px var(--rail);display:grid;place-items:center;color:var(--plate);font-size:13px}
-.dev{flex:1;margin:1px 0;border:0;border-radius:2px;padding:0 20px;position:relative;overflow:hidden;text-align:left;color:var(--plate);
-display:flex;flex-direction:column;justify-content:space-evenly;background:linear-gradient(var(--p1),var(--p2));box-shadow:inset 0 1px light-dark(#fff,#666b70),0 1px 2px #0006}
-.dev::before,.dev::after{content:"";position:absolute;width:6px;height:6px;border-radius:50%;background:var(--hole);top:calc(50% - 3px)}
-.dev::before{left:7px}.dev::after{right:7px}
-.dev[aria-pressed=true]{outline:2px solid var(--pri);outline-offset:-2px}
+.base{height:10px;border-radius:0 0 5px 5px;background:linear-gradient(var(--frame2),var(--frame1))}
+.row{--u:max(34px,9.6cqw);display:flex;position:relative;height:calc(var(--h)*var(--u))}
+.nums,.rail{flex:none;background:${HOLES} right 3px top 0/4px 100% no-repeat,linear-gradient(90deg,var(--frame1),var(--frame2))}
+.nums{width:30px;padding-right:10px;display:grid;align-items:center;text-align:center;font-size:11px;color:#ffffffe0}
+.rail{width:10px;background:${HOLES} 50% 0/4px 100% no-repeat,linear-gradient(270deg,var(--frame1),var(--frame2))}
+.slot{flex:1;display:grid;place-items:center;color:var(--plate);font-size:13px;box-shadow:inset 0 -1px var(--shade);
+background:linear-gradient(90deg,var(--shade),transparent 10%,transparent 90%,var(--shade)),var(--well)}
+.edit .slot{outline:1px dashed #ffffff8c;outline-offset:-4px}
+.dev{flex:1;margin:1px 0;border:0;border-radius:3px;padding:0 25px;position:relative;overflow:hidden;text-align:left;color:var(--plate);
+display:flex;flex-direction:column;justify-content:space-evenly;background:linear-gradient(var(--p1),var(--p2) 55%,var(--p3));
+box-shadow:inset 0 1px var(--hi),inset 0 -1px var(--lo),0 1px 2px #0008}
+.dev::before,.dev::after{content:"";position:absolute;top:0;bottom:0;width:17px;
+background:radial-gradient(circle at 50% 9px,${SCREW}),radial-gradient(circle at 50% calc(100% - 9px),${SCREW}),linear-gradient(var(--ear1),var(--ear2))}
+.dev.one::before,.dev.one::after{background:radial-gradient(circle,${SCREW}),linear-gradient(var(--ear1),var(--ear2))}
+.dev::before{left:0;box-shadow:inset -1px 0 var(--lo)}.dev::after{right:0;box-shadow:inset 1px 0 var(--lo)}
+.dev[aria-pressed=true]{outline:2px solid var(--pri);outline-offset:0;z-index:1}
 .hid{opacity:.4}
 .edit .dev{cursor:grab;touch-action:none}
-.drag{z-index:5}.drag .dev{cursor:grabbing;box-shadow:0 8px 20px #0007}
+.drag{z-index:5}.drag .dev{cursor:grabbing;box-shadow:0 8px 20px #0008}
 .l{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .l b{font-weight:500;font-size:15px;overflow:hidden;text-overflow:ellipsis}
-.led{width:10px;height:10px;border-radius:50%;background:var(--ok);flex:none}
-.led.degraded{background:var(--warn);border-radius:2px}
-.led.offline{background:var(--off);border-radius:0;transform:rotate(45deg)}
-.led.none,.led.pending{background:none;border:2px solid var(--hole)}
-.lcd{margin-left:auto;flex:none;font-size:14px;font-weight:400;font-variant-numeric:tabular-nums;background:#10222a;color:#8fe3ff;border-radius:3px;padding:1px 7px}
-.lcd.degraded{color:#ffb454}.lcd.offline{color:#ff8a84}
-.ports{display:grid;grid-template-columns:repeat(8,9px);gap:2px;margin-left:auto;flex:none}
-.ports i{height:8px;background:var(--hole);border-radius:1px}
-.more{position:relative;display:flex;flex-wrap:wrap;gap:2px 10px;font-size:13px;line-height:18px;overflow:hidden;max-height:calc((var(--h) - 1)*max(34px,9.6cqw) - 4px)}
+.led{width:10px;height:10px;border-radius:50%;flex:none;background:var(--ok);box-shadow:0 0 5px var(--ok),inset 0 1px 1px #fff9}
+.led.degraded{background:var(--warn);border-radius:2px;box-shadow:0 0 5px var(--warn),inset 0 1px 1px #fff9}
+.led.offline{background:var(--off);border-radius:1px;transform:rotate(45deg);box-shadow:0 0 6px var(--off);animation:blink 1.8s ease-in-out infinite}
+.led.none,.led.pending{background:none;box-shadow:inset 0 0 0 2px var(--hole)}
+.led.pending{animation:blink 1s ease-in-out infinite}
+@keyframes blink{50%{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.led{animation:none!important}}
+.lcd{margin-left:auto;flex:none;font-size:14px;font-weight:400;font-variant-numeric:tabular-nums;border-radius:3px;padding:1px 7px;
+background:#0b1a21;color:#8fe3ff;text-shadow:0 0 7px #5fd2ff8c;box-shadow:inset 0 1px 3px #000d,0 1px #ffffff2b}
+.lcd.degraded{color:#ffb454;text-shadow:0 0 7px #ffa02e8c}.lcd.offline{color:#ff8a84;text-shadow:0 0 7px #ff5c548c}
+.ports{display:grid;grid-template-columns:repeat(8,10px);gap:2px;margin-left:auto;flex:none;padding:3px;border-radius:3px;background:var(--chip);box-shadow:inset 0 1px 2px var(--lo)}
+.ports i{height:8px;border-radius:1.5px;background:var(--hole);box-shadow:inset 0 -2px #ffffff24}
+.more{position:relative;display:flex;flex-wrap:wrap;gap:3px 5px;font-size:13px;line-height:18px;overflow:hidden;max-height:calc((var(--h) - 1)*var(--u) - 6px)}
 .more span{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.more [hidden]{display:none}
 .more .led{width:7px;height:7px}
+.vms span{padding:0 7px 0 5px;border-radius:9px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--lo)}
+.ups span{margin-right:5px}
+.bat{width:27px;height:12px;flex:none;position:relative;margin-right:4px;padding:3px;border-radius:3px;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.92}
+.bat::after{content:"";position:absolute;right:-3px;top:3.5px;width:2px;height:5px;border-radius:0 1px 1px 0;background:currentColor}
+.bat i{display:block;height:100%;width:calc(var(--v)*1%);border-radius:1px;background:var(--ok)}
+.bat.degraded i{background:var(--warn)}.bat.offline i{background:var(--off)}
 .dev.one{flex-direction:row;align-items:center;justify-content:flex-start;gap:8px}
 .one .text{flex:1}.one .more{font-size:12px;line-height:14px;max-height:14px}
 .one .more:not(:empty){margin-top:1px}.one .text:has(.more:not(:empty)) b{font-size:14px;line-height:16px}
 .plus{font-size:12px;line-height:14px;opacity:.75}
-.vent{height:9px;background:repeating-linear-gradient(90deg,var(--hole) 0 3px,transparent 3px 7px);opacity:.55;border-radius:2px}
-.below{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.vent{height:10px;border-radius:2px;opacity:.55;background:radial-gradient(circle,var(--hole) 1px,transparent 1.35px) 0 0/5px 5px}
+.below{margin-top:14px;border-top:1px solid var(--line);padding-top:10px}
 .below h3{margin:0 0 4px;font-size:16px;font-weight:500;overflow-wrap:anywhere}
 .below p{margin:0 0 8px;color:var(--soft);font-size:14px}
 dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0;font-size:15px}
-dt{color:var(--soft);overflow-wrap:anywhere}dd{margin:0}
+dt{color:var(--soft);overflow-wrap:anywhere}dd{margin:0;display:flex;align-items:center;gap:7px}
 dd button{border:0;background:none;padding:0;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px}
 .acts button{min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:8px;background:none;font-size:14px}
 .acts .bad{color:var(--off)}
-.err{color:var(--off)!important}
 `;
 const icon = (path) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${path}"/></svg>`;
 // "web.example.org" is shown as "web" on the front, but addresses stay whole
 const short = (name) => (/^[\d.]+$/.test(name) || name.includes(" ") ? name : name.split(".")[0] || name);
-const led = (status) => `<i class="led ${status}"></i>`;
+// The shape differs per status, and the label tells screen readers what the light means
+const led = (status, label) => `<i class="led ${status}"${label ? ` role="img" aria-label="${label}" title="${label}"` : ""}></i>`;
 
 class RackWatchCard extends HTMLElement {
   static getStubConfig() {
@@ -117,6 +156,14 @@ class RackWatchCard extends HTMLElement {
     super();
     this.attachShadow({ mode: "open" }).innerHTML = `<style>${STYLE}</style><ha-card></ha-card>`;
     this._root = this.shadowRoot.querySelector("ha-card");
+    this._ids = [];
+    this._fails = 0;
+    this._dropped = 0;
+    // After Home Assistant restarts, the old subscription is gone
+    this._ready = () => {
+      this._unsubscribe();
+      this._subscribe();
+    };
     new ResizeObserver(() => this._count()).observe(this._root);
     this._root.addEventListener("click", (e) => this._click(e));
     this._root.addEventListener("pointerdown", (e) => this._grab(e));
@@ -130,15 +177,21 @@ class RackWatchCard extends HTMLElement {
     this._config = config;
     if (other) {
       this._unsubscribe();
-      this._rack = undefined;
+      this._show(undefined);
       this._subscribe();
     }
     this._draw();
   }
 
   set hass(hass) {
+    const old = this._hass;
     this._hass = hass;
     this._subscribe();
+    // hass changes many times a second, but only a few entities matter here
+    if (
+      old && old.language === hass.language && old.themes?.darkMode === hass.themes?.darkMode
+      && old.user?.is_admin === hass.user?.is_admin && this._ids.every((id) => old.states[id] === hass.states[id])
+    ) return;
     this._draw();
   }
 
@@ -148,6 +201,8 @@ class RackWatchCard extends HTMLElement {
 
   disconnectedCallback() {
     this._unsubscribe();
+    this._connection?.removeEventListener("ready", this._ready);
+    this._connection = undefined;
   }
 
   getCardSize() {
@@ -158,25 +213,48 @@ class RackWatchCard extends HTMLElement {
     return { columns: 12, min_columns: 6 };
   }
 
+  _show(rack) {
+    this._rack = rack;
+    this._ids = rack ? [rack, ...rack.devices].flatMap((item) => Object.values(item.entities)) : [];
+  }
+
   _subscribe() {
-    if (this._sub || !this._hass || !this._config || !this.isConnected) return;
-    const sub = this._hass.connection.subscribeMessage(
+    if (this._sub || this._retry || !this._hass || !this._config || !this.isConnected) return;
+    const connection = this._hass.connection;
+    if (this._connection !== connection) {
+      this._connection?.removeEventListener("ready", this._ready);
+      connection.addEventListener("ready", this._ready);
+      this._connection = connection;
+    }
+    const sub = connection.subscribeMessage(
       (rack) => {
         if (this._sub !== sub) return;
-        this._rack = rack;
+        this._fails = 0;
+        this._show(rack);
         this._draw();
       },
-      { type: "rackwatch/subscribe", entry_id: this._config.entry || null }
+      { type: "rackwatch/subscribe", entry_id: this._config.entry || null },
+      { resubscribe: false }
     );
     this._sub = sub;
     sub.catch(() => {
       if (this._sub !== sub) return;
-      this._rack = null;
-      this._draw();
+      this._sub = undefined;
+      // Right after a restart the integration is not loaded yet, so keep trying
+      if (++this._fails > 2 && !this._rack) {
+        this._show(null);
+        this._draw();
+      }
+      this._retry = setTimeout(() => {
+        this._retry = undefined;
+        this._subscribe();
+      }, RETRY);
     });
   }
 
   _unsubscribe() {
+    clearTimeout(this._retry);
+    this._retry = undefined;
     this._sub?.then((stop) => stop()).catch(() => {});
     this._sub = undefined;
   }
@@ -220,7 +298,7 @@ class RackWatchCard extends HTMLElement {
       const value = this._number(this._rack, "temperature_entity");
       lcd(t.temperature, value === undefined ? undefined : `${this._format(value, 1)} ${state.attributes.unit_of_measurement || "°C"}`, this._rack.entities.temperature_entity);
     }
-    return parts.length ? `<div class="head">${parts.join("")}</div>` : "";
+    return `<div class="head">${parts.join("")}</div>`;
   }
 
   _watts(device) {
@@ -268,7 +346,8 @@ class RackWatchCard extends HTMLElement {
       // On one unit there may not be room for all, so problems come first
       const rank = (g) => ["offline", "degraded"].indexOf(g.ping?.status) + 1 || 3;
       const guests = device.height > 1 ? device.guests : [...device.guests].sort((a, b) => rank(a) - rank(b));
-      more = `<div class="more vms">${guests.map((g) => `<span title="${esc(g.name)}">${led(g.ping?.status || "none")}${esc(short(g.name))}</span>`).join("")}</div>`;
+      const chip = (g) => `<span title="${esc(g.name)}">${led(g.ping?.status || "none", t[g.ping?.status || "none"])}${esc(short(g.name))}</span>`;
+      more = `<div class="more vms">${guests.map(chip).join("")}</div>`;
     }
     if (device.type === "ups") {
       const battery = this._number(device, "battery_entity");
@@ -280,16 +359,21 @@ class RackWatchCard extends HTMLElement {
         light = "degraded";
       }
       const values = [];
-      if (battery !== undefined) values.push(`${t.battery} ${this._format(battery)} %`);
-      if (runtime !== undefined) values.push(`${this._format(runtime)} min`);
-      if (load !== undefined) values.push(`${t.load} ${this._format(load)} %`);
-      more = `<div class="more">${values.map((v) => `<span>${esc(v)}</span>`).join("")}</div>`;
+      if (battery !== undefined) {
+        const tone = battery < 20 ? "offline" : battery < 50 ? "degraded" : "";
+        const fill = Math.max(0, Math.min(100, battery));
+        values.push(`<i class="bat ${tone}" style="--v:${fill}" role="img" aria-label="${t.battery}" title="${t.battery}"><i></i></i>${esc(this._format(battery))} %`);
+      }
+      if (runtime !== undefined) values.push(`${esc(this._format(runtime))} min`);
+      if (load !== undefined) values.push(`${t.load} ${esc(this._format(load))} %`);
+      more = `<div class="more ups">${values.map((v) => `<span>${v}</span>`).join("")}</div>`;
     }
     if (status === "offline") {
       right = lcd(t.offline);
       light = status;
     }
-    const name = `${led(light)}<b>${esc(device.name)}</b><span class="plus"></span>`;
+    const label = light === status ? t[status] : t.on_battery;
+    const name = `${led(light, label)}<b>${esc(device.name)}</b><span class="plus"></span>`;
     return device.height > 1
       ? `<div class="l">${name}${right}</div>${more}`
       : `<div class="text"><div class="l">${name}</div>${more}</div>${right}`;
@@ -300,29 +384,47 @@ class RackWatchCard extends HTMLElement {
     const shown = devices.filter((d) => this._edit || !d.hidden);
     const at = (unit) => shown.find((d) => d.position + d.height - 1 === unit);
     const nums = (top, n) => `<div class="nums">${Array.from({ length: n }, (_, i) => `<span>${top - i}</span>`).join("")}</div>`;
+    const rail = '<div class="rail"></div>';
     let html = "";
     for (let unit = units; unit > 0; ) {
       const device = at(unit);
       if (device) {
-        html += `<div class="row" style="--h:${device.height}">${nums(unit, device.height)}<button class="dev ${device.height > 1 ? "" : "one"} ${device.hidden ? "hid" : ""}" data-key="d-${esc(device.id)}" data-device="${esc(device.id)}" aria-pressed="${this._selected === device.id}">${this._face(device, t)}</button></div>`;
+        const cls = `dev ${device.type} ${device.height > 1 ? "" : "one"} ${device.hidden ? "hid" : ""}`;
+        html += `<div class="row" style="--h:${device.height}">${nums(unit, device.height)}<button class="${cls}" data-key="d-${esc(device.id)}" data-device="${esc(device.id)}" aria-pressed="${this._selected === device.id}">${this._face(device, t)}</button>${rail}</div>`;
         unit -= device.height;
         continue;
       }
       let gap = 1;
       if (this._config.collapse && !this._edit) while (unit - gap > 0 && !at(unit - gap)) gap++;
       html += gap > 1
-        ? `<div class="row" style="--h:.8"><div class="nums"></div><div class="slot">${t.free(gap)}</div></div>`
-        : `<div class="row" style="--h:1">${nums(unit, 1)}<div class="slot"></div></div>`;
+        ? `<div class="row" style="--h:.8"><div class="nums"></div><div class="slot">${t.free(gap)}</div>${rail}</div>`
+        : `<div class="row" style="--h:1">${nums(unit, 1)}<div class="slot"></div>${rail}</div>`;
       unit -= gap;
     }
     return html;
+  }
+
+  _summary(t) {
+    const visible = this._rack.devices.filter((d) => !d.hidden);
+    const checked = visible.filter((d) => !["none", "pending"].includes(this._status(d)));
+    const guests = visible.flatMap((d) => d.guests);
+    const down = checked.filter((d) => this._status(d) === "offline").length;
+    const guestsDown = guests.filter((g) => g.ping?.status === "offline").length;
+    const shaky = checked.some((d) => this._status(d) === "degraded" || this._onBattery(d))
+      || guests.some((g) => g.ping?.status === "degraded");
+    const parts = [];
+    if (checked.length) parts.push(t.summary(checked.length - down, checked.length));
+    if (guestsDown) parts.push(t.vm_off(guestsDown));
+    if (!parts.length) return '<span class="sum"></span>';
+    const tone = down ? "offline" : guestsDown || shaky ? "degraded" : "online";
+    return `<span class="sum ${tone}">${led(tone)}${parts.join(", ")}</span>`;
   }
 
   _details(device, t) {
     const status = this._status(device);
     const rows = [
       [t.type, esc(device.type === "server" ? (device.guests.length ? t.host : t.metal) : t[device.type])],
-      [t.status, t[status]],
+      [t.status, `${led(status)}${t[status]}`],
     ];
     if (device.ping && status !== "pending") {
       const { host, address } = device.ping;
@@ -345,7 +447,8 @@ class RackWatchCard extends HTMLElement {
     sensor(t.ups_status, "ups_status_entity", this._state(device, "ups_status_entity")?.state);
     for (const guest of device.guests) {
       const ping = guest.ping;
-      rows.push([esc(guest.name), `${t[ping?.status || "none"]}${ping?.sent && !ping.address ? ` (${t.unresolved})` : ""}`]);
+      const state = ping?.status || "none";
+      rows.push([esc(guest.name), `${led(state)}${t[state]}${ping?.sent && !ping.address ? ` (${t.unresolved})` : ""}`]);
     }
     return `<div class="below"><h3>${esc(device.name)}</h3><dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl></div>`;
   }
@@ -364,25 +467,22 @@ class RackWatchCard extends HTMLElement {
     if (!this._hass || !this._config || this._drag) return;
     const t = text(this._hass.language);
     const rack = this._rack;
-    this.style.colorScheme = this._hass.themes?.darkMode ? "dark" : "light";
+    this.toggleAttribute("dark", !!this._hass.themes?.darkMode);
     let html = "";
     if (rack === null) html = `<p>${t.no_rack}</p>`;
     else if (rack) {
-      const visible = rack.devices.filter((d) => !d.hidden);
-      const checked = visible.filter((d) => !["none", "pending"].includes(this._status(d)));
-      const summary = [];
-      if (checked.length) summary.push(t.summary(checked.filter((d) => this._status(d) !== "offline").length, checked.length));
       const device = rack.devices.find((d) => d.id === this._selected && (this._edit || !d.hidden));
       const label = this._edit ? t.done : t.edit;
       const pencil = this._hass.user?.is_admin
         ? `<button class="icon" data-key="edit" data-act="edit" aria-pressed="${!!this._edit}" aria-label="${label}" title="${label}">${icon(this._edit ? "M5 13l4 4L19 7" : "M4 20h4L19 9l-4-4L4 16zM13 7l4 4")}</button>`
         : "";
-      html = `<div class="top"><b>${esc(rack.name)}</b><span>${summary.join(", ")}</span>${pencil}</div><div class="rack ${this._edit ? "edit" : ""}">${this._head(t)}${this._rows(t)}</div>`;
+      html = `<div class="top"><b>${esc(rack.name)}</b>${this._summary(t)}${pencil}</div>`;
+      if (rack.error) html += `<p class="err" role="alert">${t.no_ping}</p>`;
+      html += `<div class="rack ${this._edit ? "edit" : ""}">${this._head(t)}${this._rows(t)}<div class="base"></div></div>`;
       if (this._edit) html += this._tools(device, t);
       else if (device) html += this._details(device, t);
       else if (!rack.devices.length) html += `<div class="below"><p>${t.empty}</p></div>`;
     }
-    // hass changes many times a second; only touch the page when something is new
     if (html === this._html) return;
     this._html = html;
     const key = this.shadowRoot.activeElement?.dataset.key;
@@ -392,11 +492,17 @@ class RackWatchCard extends HTMLElement {
   }
 
   _count() {
-    // Show how many virtual machines did not fit on the front
-    for (const more of this._root.querySelectorAll(".vms")) {
-      const cut = [...more.children].filter((c) => c.offsetTop >= more.clientHeight - 4).length;
+    // Hide what does not fit on the front, and show how many virtual machines that is
+    for (const more of this._root.querySelectorAll(".more")) {
+      let cut = 0;
+      for (const item of more.children) item.hidden = false;
+      for (const item of [...more.children].reverse()) {
+        if (item.offsetTop + item.offsetHeight <= more.clientHeight + 1) break;
+        item.hidden = true;
+        cut++;
+      }
       const plus = more.closest(".dev").querySelector(".plus");
-      plus.textContent = cut ? `+${cut}` : "";
+      plus.textContent = cut && more.classList.contains("vms") ? `+${cut}` : "";
     }
   }
 
@@ -443,7 +549,8 @@ class RackWatchCard extends HTMLElement {
     const { device: id, entity, act } = button.dataset;
     const device = this._device();
     if (id) {
-      if (this._dragged) return;
+      // The click that ends a drag is not a selection
+      if (performance.now() - this._dropped < 400) return;
       this._selected = this._selected === id ? undefined : id;
       this._confirm = false;
     } else if (entity) {
@@ -471,12 +578,11 @@ class RackWatchCard extends HTMLElement {
   }
 
   _grab(event) {
-    this._dragged = false;
     const button = event.target.closest(".dev");
     if (!this._edit || !button || event.button) return;
     const row = button.closest(".row");
     const device = this._device(button.dataset.device);
-    this._drag = { row, device, y: event.pageY, unit: row.offsetHeight / device.height, steps: 0 };
+    this._drag = { row, device, y: event.pageY, unit: row.offsetHeight / device.height, steps: 0, moved: false };
     button.setPointerCapture(event.pointerId);
   }
 
@@ -484,8 +590,8 @@ class RackWatchCard extends HTMLElement {
     const drag = this._drag;
     if (!drag) return;
     const y = event.pageY - drag.y;
-    if (!this._dragged && Math.abs(y) < 5) return;
-    this._dragged = true;
+    if (!drag.moved && Math.abs(y) < 5) return;
+    drag.moved = true;
     drag.steps = Math.round(-y / drag.unit);
     drag.row.classList.add("drag");
     drag.row.style.transform = `translateY(${y}px)`;
@@ -496,7 +602,8 @@ class RackWatchCard extends HTMLElement {
     const drag = this._drag;
     if (!drag) return;
     this._drag = undefined;
-    if (!this._dragged) return;
+    if (!drag.moved) return;
+    this._dropped = performance.now();
     this._html = undefined; // the dragged row carries inline styles
     // An update may have arrived during the drag
     const device = this._device(drag.device.id);

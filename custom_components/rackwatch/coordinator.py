@@ -4,6 +4,7 @@ import asyncio
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 import logging
+from typing import Any
 
 from icmplib import (
     ICMPLibError,
@@ -16,6 +17,7 @@ from icmplib import (
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_HOST
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.util import dt as dt_util
 
@@ -34,17 +36,37 @@ from .guests import parse_guests
 
 _LOGGER = logging.getLogger(__name__)
 MAX_PARALLEL = 20
+STORAGE_VERSION = 1
+SAVE_DELAY = 10
 
 type RackConfigEntry = ConfigEntry[RackCoordinator]
 
 
 @dataclass
 class RackCache:
-    """What is known about the hosts of a rack."""
+    """What is known about the hosts of a rack. It outlives a reload of the rack."""
 
+    store: Store[dict[str, list[Any]]]
     states: dict[str, PingState] = field(default_factory=dict)
     # Last answer, or the first check if there never was one
     since: dict[str, tuple[datetime, bool]] = field(default_factory=dict)
+    # The silent hosts as written to disk, None until that was read
+    saved: dict[str, list[Any]] | None = None
+
+
+def _cache(hass: HomeAssistant, entry_id: str) -> RackCache:
+    caches: dict[str, RackCache] = hass.data.setdefault(DOMAIN, {})
+    if entry_id not in caches:
+        caches[entry_id] = RackCache(
+            Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry_id}")
+        )
+    return caches[entry_id]
+
+
+async def async_forget(hass: HomeAssistant, entry_id: str) -> None:
+    """Delete what is known about the hosts of a removed rack."""
+    await _cache(hass, entry_id).store.async_remove()
+    hass.data[DOMAIN].pop(entry_id)
 
 
 @dataclass(frozen=True)
@@ -117,11 +139,17 @@ class RackCoordinator(DataUpdateCoordinator[dict[str, PingState]]):
             )
             if host
         }
-        # Kept outside the coordinator: editing a device reloads the entry
-        self._cache: RackCache = hass.data.setdefault(DOMAIN, {}).setdefault(
-            entry.entry_id, RackCache()
-        )
+        self._cache = _cache(hass, entry.entry_id)
         self.data = {h: s for h, s in self._cache.states.items() if h in self.targets}
+
+    async def async_restore(self) -> None:
+        """Read since when hosts are silent, so a restart does not reset that."""
+        if self._cache.saved is not None:
+            return
+        self._cache.saved = await self._cache.store.async_load() or {}
+        for host, (since, seen) in self._cache.saved.items():
+            if when := dt_util.parse_datetime(since):
+                self._cache.since.setdefault(host, (when, seen))
 
     async def _async_update_data(self) -> dict[str, PingState]:
         """Ping all hosts."""
@@ -149,4 +177,13 @@ class RackCoordinator(DataUpdateCoordinator[dict[str, PingState]]):
         hosts = list(self.targets)
         states = await asyncio.gather(*map(check, hosts))
         self._cache.states = dict(zip(hosts, states, strict=True))
+        # Hosts that answer get a new time every round, so only silent ones are kept
+        silent = {
+            host: [self._cache.since[host][0].isoformat(), self._cache.since[host][1]]
+            for host, state in self._cache.states.items()
+            if not state.received
+        }
+        if silent != self._cache.saved:
+            self._cache.saved = silent
+            self._cache.store.async_delay_save(lambda: silent, SAVE_DELAY)
         return self._cache.states
