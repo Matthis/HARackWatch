@@ -17,7 +17,7 @@
           "units": "4 to 42 units.",
           "tolerated": "If more pings are lost, the device turns orange.",
           "offline_minutes": "Turns red after this time without any answer.",
-          "power_entity": "Leave empty to add up the power sensors of the servers."
+          "power_entity": "Leave empty to add up the power sensors of the devices."
         }
       }
     },
@@ -42,7 +42,7 @@
           "units": "4 to 42 units.",
           "tolerated": "If more pings are lost, the device turns orange.",
           "offline_minutes": "Turns red after this time without any answer.",
-          "power_entity": "Leave empty to add up the power sensors of the servers."
+          "power_entity": "Leave empty to add up the power sensors of the devices."
         }
       }
     },
@@ -110,13 +110,13 @@
             "height": "Height (units)",
             "position": "Lowest unit",
             "power_entity": "Power sensor",
-            "guests": "Virtual machines"
+            "guests": "Virtual machines and apps"
           },
           "data_description": {
             "host": "Leave empty to skip the ping.",
             "position": "Unit 1 is at the bottom.",
-            "power_entity": "For example a Shelly that measures this server.",
-            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty for bare metal."
+            "power_entity": "For example a Shelly that measures this device.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty if there are none."
           }
         },
         "reconfigure": {
@@ -127,20 +127,133 @@
             "height": "Height (units)",
             "position": "Lowest unit",
             "power_entity": "Power sensor",
-            "guests": "Virtual machines"
+            "guests": "Virtual machines and apps"
           },
           "data_description": {
             "host": "Leave empty to skip the ping.",
             "position": "Unit 1 is at the bottom.",
-            "power_entity": "For example a Shelly that measures this server.",
-            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty for bare metal."
+            "power_entity": "For example a Shelly that measures this device.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty if there are none."
           }
         }
       },
       "error": {
         "name_missing": "Enter a name.",
         "position_occupied": "The device does not fit here. Choose free units inside the rack.",
-        "guests_invalid": "Every virtual machine needs its own name."
+        "guests_invalid": "Every virtual machine or app needs its own name."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "nas": {
+      "entry_type": "NAS",
+      "initiate_flow": {
+        "user": "Add NAS",
+        "reconfigure": "Edit NAS"
+      },
+      "step": {
+        "user": {
+          "title": "Add NAS",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "power_entity": "Power sensor",
+            "bays": "Drive bays",
+            "disk_temperature_entity": "Disk temperature",
+            "hdd_entity": "HDD pool usage",
+            "ssd_entity": "SSD pool usage",
+            "nvme_entity": "NVMe pool usage",
+            "guests": "Virtual machines and apps"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "power_entity": "For example a Shelly that measures this device.",
+            "hdd_entity": "Usage of the whole pool or volume, not of a single disk. A sensor in percent is drawn as a fill level.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty if there are none."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit NAS",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "power_entity": "Power sensor",
+            "bays": "Drive bays",
+            "disk_temperature_entity": "Disk temperature",
+            "hdd_entity": "HDD pool usage",
+            "ssd_entity": "SSD pool usage",
+            "nvme_entity": "NVMe pool usage",
+            "guests": "Virtual machines and apps"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "power_entity": "For example a Shelly that measures this device.",
+            "hdd_entity": "Usage of the whole pool or volume, not of a single disk. A sensor in percent is drawn as a fill level.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". Leave empty if there are none."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack.",
+        "guests_invalid": "Every virtual machine or app needs its own name."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "network": {
+      "entry_type": "Network device",
+      "initiate_flow": {
+        "user": "Add network device",
+        "reconfigure": "Edit network device"
+      },
+      "step": {
+        "user": {
+          "title": "Add network device",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "symbol": "Kind of device",
+            "value_entity": "Value on the front"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "value_entity": "Any sensor, for example the download rate or the number of Wi-Fi clients."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit network device",
+          "data": {
+            "name": "Name",
+            "host": "IP address or hostname",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "symbol": "Kind of device",
+            "value_entity": "Value on the front"
+          },
+          "data_description": {
+            "host": "Leave empty to skip the ping.",
+            "position": "Unit 1 is at the bottom.",
+            "value_entity": "Any sensor, for example the download rate or the number of Wi-Fi clients."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack."
       },
       "abort": {
         "rack_full": "The rack is full.",
@@ -200,6 +313,106 @@
       "abort": {
         "rack_full": "The rack is full.",
         "reconfigure_successful": "Device updated."
+      }
+    },
+    "shelf": {
+      "entry_type": "Shelf",
+      "initiate_flow": {
+        "user": "Add shelf",
+        "reconfigure": "Edit shelf"
+      },
+      "step": {
+        "user": {
+          "title": "Add shelf",
+          "data": {
+            "name": "Name",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "guests": "Devices on the shelf"
+          },
+          "data_description": {
+            "position": "Unit 1 is at the bottom.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". They stand side by side and are pinged separately."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit shelf",
+          "data": {
+            "name": "Name",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "guests": "Devices on the shelf"
+          },
+          "data_description": {
+            "position": "Unit 1 is at the bottom.",
+            "guests": "One per entry: a hostname, or \"name = IP address\". They stand side by side and are pinged separately."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack.",
+        "guests_invalid": "Every device on the shelf needs its own name."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    },
+    "panel": {
+      "entry_type": "Panel",
+      "initiate_flow": {
+        "user": "Add panel",
+        "reconfigure": "Edit panel"
+      },
+      "step": {
+        "user": {
+          "title": "Add panel",
+          "data": {
+            "name": "Name",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "style": "Kind of panel"
+          },
+          "data_description": {
+            "position": "Unit 1 is at the bottom."
+          }
+        },
+        "reconfigure": {
+          "title": "Edit panel",
+          "data": {
+            "name": "Name",
+            "height": "Height (units)",
+            "position": "Lowest unit",
+            "style": "Kind of panel"
+          },
+          "data_description": {
+            "position": "Unit 1 is at the bottom."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Enter a name.",
+        "position_occupied": "The device does not fit here. Choose free units inside the rack."
+      },
+      "abort": {
+        "rack_full": "The rack is full.",
+        "reconfigure_successful": "Device updated."
+      }
+    }
+  },
+  "selector": {
+    "symbol": {
+      "options": {
+        "modem": "Modem",
+        "router": "Router",
+        "access_point": "Access point"
+      }
+    },
+    "style": {
+      "options": {
+        "patch": "Patch panel",
+        "blank": "Blank panel"
       }
     }
   }

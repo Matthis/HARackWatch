@@ -1,4 +1,4 @@
-"""Virtual machines of a server, entered as "name" or "name = host"."""
+"""Virtual machines and apps of a server or NAS, or devices on a shelf, entered as "name" or "name = host"."""
 
 
 def parse_guests(lines: list[str]) -> list[dict[str, str]]:

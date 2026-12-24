@@ -87,3 +87,56 @@ async def test_status_survives_adding_a_device(hass, rack):
         go.set()
         await hass.async_block_till_done(wait_background_tasks=True)
     assert hass.states.get("binary_sensor.late_connectivity").state == "on"
+
+
+async def _add(hass, rack, kind, **values):
+    flows = hass.config_entries.subentries
+    flow = await flows.async_init((rack.entry_id, kind), context={"source": "user"})
+    result = await flows.async_configure(flow["flow_id"], {"height": 1, **values})
+    await hass.async_block_till_done(wait_background_tasks=True)
+    return result
+
+
+async def test_nas_network_shelf_and_panel(hass, rack, answers, hass_ws_client):
+    answers["10.0.0.7"] = 0
+    for kind, values in {
+        "nas": {
+            "name": "nas",
+            "host": "nas.lan",
+            "position": 1,
+            "bays": 6,
+            "hdd_entity": "sensor.hdd",
+            "guests": ["plex"],
+        },
+        "network": {"name": "dsl", "position": 2, "symbol": "modem"},
+        "shelf": {"name": "tray", "position": 3, "guests": ["pi", "ap = 10.0.0.7"]},
+        "panel": {"name": "cover", "position": 4, "style": "blank"},
+    }.items():
+        assert (await _add(hass, rack, kind, **values))["type"] == "create_entry"
+
+    # Only what has an address is pinged
+    assert hass.states.get("binary_sensor.nas_plex").state == "on"
+    assert hass.states.get("binary_sensor.tray_pi").state == "on"
+    assert hass.states.get("binary_sensor.tray_ap").attributes["status"] == "degraded"
+    assert hass.states.get("binary_sensor.dsl_connectivity") is None
+    assert hass.states.get("binary_sensor.cover_connectivity") is None
+
+    ws = await hass_ws_client(hass)
+    await ws.send_json({"id": 1, "type": "rackwatch/subscribe"})
+    await ws.receive_json()
+    shown = {d["name"]: d for d in (await ws.receive_json())["event"]["devices"]}
+    assert shown["nas"]["bays"] == 6
+    assert shown["nas"]["entities"] == {"hdd_entity": "sensor.hdd"}
+    assert shown["dsl"]["symbol"] == "modem"
+    assert shown["cover"]["style"] == "blank"
+    assert [g["ping"]["status"] for g in shown["tray"]["guests"]] == [
+        "online",
+        "degraded",
+    ]
+
+
+async def test_shelf_names_are_unique(hass, rack):
+    result = await _add(
+        hass, rack, "shelf", name="tray", position=3, guests=["pi", "pi = 10.0.0.7"]
+    )
+    assert result["errors"] == {"guests": "guests_invalid"}

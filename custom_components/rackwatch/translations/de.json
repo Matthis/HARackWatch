@@ -17,7 +17,7 @@
           "units": "4 bis 42 HE.",
           "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
           "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot.",
-          "power_entity": "Leer lassen, um die Leistungssensoren der Server zusammenzuzählen."
+          "power_entity": "Leer lassen, um die Leistungssensoren der Geräte zusammenzuzählen."
         }
       }
     },
@@ -42,7 +42,7 @@
           "units": "4 bis 42 HE.",
           "tolerated": "Gehen mehr Pings verloren, wird das Gerät orange.",
           "offline_minutes": "Wird nach dieser Zeit ohne jede Antwort rot.",
-          "power_entity": "Leer lassen, um die Leistungssensoren der Server zusammenzuzählen."
+          "power_entity": "Leer lassen, um die Leistungssensoren der Geräte zusammenzuzählen."
         }
       }
     },
@@ -110,13 +110,13 @@
             "height": "Höhe (HE)",
             "position": "Unterste HE",
             "power_entity": "Leistungssensor",
-            "guests": "Virtuelle Maschinen"
+            "guests": "Virtuelle Maschinen und Apps"
           },
           "data_description": {
             "host": "Leer lassen, um nicht zu pingen.",
             "position": "HE 1 ist ganz unten.",
-            "power_entity": "Zum Beispiel ein Shelly, der diesen Server misst.",
-            "guests": "Pro Eintrag eine VM: Hostname oder „Name = IP-Adresse“. Bei Baremetal leer lassen."
+            "power_entity": "Zum Beispiel ein Shelly, der dieses Gerät misst.",
+            "guests": "Pro Eintrag eine VM oder App: Hostname oder „Name = IP-Adresse“. Leer lassen, wenn es keine gibt."
           }
         },
         "reconfigure": {
@@ -127,20 +127,133 @@
             "height": "Höhe (HE)",
             "position": "Unterste HE",
             "power_entity": "Leistungssensor",
-            "guests": "Virtuelle Maschinen"
+            "guests": "Virtuelle Maschinen und Apps"
           },
           "data_description": {
             "host": "Leer lassen, um nicht zu pingen.",
             "position": "HE 1 ist ganz unten.",
-            "power_entity": "Zum Beispiel ein Shelly, der diesen Server misst.",
-            "guests": "Pro Eintrag eine VM: Hostname oder „Name = IP-Adresse“. Bei Baremetal leer lassen."
+            "power_entity": "Zum Beispiel ein Shelly, der dieses Gerät misst.",
+            "guests": "Pro Eintrag eine VM oder App: Hostname oder „Name = IP-Adresse“. Leer lassen, wenn es keine gibt."
           }
         }
       },
       "error": {
         "name_missing": "Gib einen Namen ein.",
         "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks.",
-        "guests_invalid": "Jede VM braucht einen eigenen Namen."
+        "guests_invalid": "Jede VM oder App braucht einen eigenen Namen."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "nas": {
+      "entry_type": "NAS",
+      "initiate_flow": {
+        "user": "NAS hinzufügen",
+        "reconfigure": "NAS bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "NAS hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "power_entity": "Leistungssensor",
+            "bays": "Laufwerksschächte",
+            "disk_temperature_entity": "Plattentemperatur",
+            "hdd_entity": "Belegung HDD-Pool",
+            "ssd_entity": "Belegung SSD-Pool",
+            "nvme_entity": "Belegung NVMe-Pool",
+            "guests": "Virtuelle Maschinen und Apps"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "power_entity": "Zum Beispiel ein Shelly, der dieses Gerät misst.",
+            "hdd_entity": "Belegung des ganzen Pools oder Volumes, nicht einer einzelnen Platte. Ein Sensor in Prozent wird als Füllstand gezeichnet.",
+            "guests": "Pro Eintrag eine VM oder App: Hostname oder „Name = IP-Adresse“. Leer lassen, wenn es keine gibt."
+          }
+        },
+        "reconfigure": {
+          "title": "NAS bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "power_entity": "Leistungssensor",
+            "bays": "Laufwerksschächte",
+            "disk_temperature_entity": "Plattentemperatur",
+            "hdd_entity": "Belegung HDD-Pool",
+            "ssd_entity": "Belegung SSD-Pool",
+            "nvme_entity": "Belegung NVMe-Pool",
+            "guests": "Virtuelle Maschinen und Apps"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "power_entity": "Zum Beispiel ein Shelly, der dieses Gerät misst.",
+            "hdd_entity": "Belegung des ganzen Pools oder Volumes, nicht einer einzelnen Platte. Ein Sensor in Prozent wird als Füllstand gezeichnet.",
+            "guests": "Pro Eintrag eine VM oder App: Hostname oder „Name = IP-Adresse“. Leer lassen, wenn es keine gibt."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks.",
+        "guests_invalid": "Jede VM oder App braucht einen eigenen Namen."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "network": {
+      "entry_type": "Netzwerkgerät",
+      "initiate_flow": {
+        "user": "Netzwerkgerät hinzufügen",
+        "reconfigure": "Netzwerkgerät bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Netzwerkgerät hinzufügen",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "symbol": "Art des Geräts",
+            "value_entity": "Wert auf der Front"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "value_entity": "Ein beliebiger Sensor, zum Beispiel die Downloadrate oder die Anzahl der WLAN-Geräte."
+          }
+        },
+        "reconfigure": {
+          "title": "Netzwerkgerät bearbeiten",
+          "data": {
+            "name": "Name",
+            "host": "IP-Adresse oder Hostname",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "symbol": "Art des Geräts",
+            "value_entity": "Wert auf der Front"
+          },
+          "data_description": {
+            "host": "Leer lassen, um nicht zu pingen.",
+            "position": "HE 1 ist ganz unten.",
+            "value_entity": "Ein beliebiger Sensor, zum Beispiel die Downloadrate oder die Anzahl der WLAN-Geräte."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
       },
       "abort": {
         "rack_full": "Das Rack ist voll.",
@@ -200,6 +313,106 @@
       "abort": {
         "rack_full": "Das Rack ist voll.",
         "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "shelf": {
+      "entry_type": "Fachboden",
+      "initiate_flow": {
+        "user": "Fachboden hinzufügen",
+        "reconfigure": "Fachboden bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Fachboden hinzufügen",
+          "data": {
+            "name": "Name",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "guests": "Geräte auf dem Fachboden"
+          },
+          "data_description": {
+            "position": "HE 1 ist ganz unten.",
+            "guests": "Pro Eintrag ein Gerät: Hostname oder „Name = IP-Adresse“. Sie stehen nebeneinander und werden einzeln gepingt."
+          }
+        },
+        "reconfigure": {
+          "title": "Fachboden bearbeiten",
+          "data": {
+            "name": "Name",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "guests": "Geräte auf dem Fachboden"
+          },
+          "data_description": {
+            "position": "HE 1 ist ganz unten.",
+            "guests": "Pro Eintrag ein Gerät: Hostname oder „Name = IP-Adresse“. Sie stehen nebeneinander und werden einzeln gepingt."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks.",
+        "guests_invalid": "Jedes Gerät auf dem Fachboden braucht einen eigenen Namen."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    },
+    "panel": {
+      "entry_type": "Blende",
+      "initiate_flow": {
+        "user": "Blende hinzufügen",
+        "reconfigure": "Blende bearbeiten"
+      },
+      "step": {
+        "user": {
+          "title": "Blende hinzufügen",
+          "data": {
+            "name": "Name",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "style": "Art der Blende"
+          },
+          "data_description": {
+            "position": "HE 1 ist ganz unten."
+          }
+        },
+        "reconfigure": {
+          "title": "Blende bearbeiten",
+          "data": {
+            "name": "Name",
+            "height": "Höhe (HE)",
+            "position": "Unterste HE",
+            "style": "Art der Blende"
+          },
+          "data_description": {
+            "position": "HE 1 ist ganz unten."
+          }
+        }
+      },
+      "error": {
+        "name_missing": "Gib einen Namen ein.",
+        "position_occupied": "Das Gerät passt hier nicht hin. Wähle freie HE innerhalb des Racks."
+      },
+      "abort": {
+        "rack_full": "Das Rack ist voll.",
+        "reconfigure_successful": "Gerät aktualisiert."
+      }
+    }
+  },
+  "selector": {
+    "symbol": {
+      "options": {
+        "modem": "Modem",
+        "router": "Router",
+        "access_point": "Access Point"
+      }
+    },
+    "style": {
+      "options": {
+        "patch": "Patchpanel",
+        "blank": "Blindblende"
       }
     }
   }

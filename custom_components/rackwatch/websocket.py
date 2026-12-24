@@ -18,6 +18,7 @@ from .const import (
     CONF_UNITS,
     DOMAIN,
     ENTITY_KEYS,
+    LOOK_KEYS,
     RACK_ENTITY_KEYS,
     SIGNAL_CHANGED,
 )
@@ -83,6 +84,7 @@ def _rack(hass: HomeAssistant, entry_id: str | None) -> dict[str, Any] | None:
                 "position": s.data[CONF_POSITION],
                 "height": s.data[CONF_HEIGHT],
                 "hidden": s.data[CONF_HIDDEN],
+                **{k: s.data[k] for k in LOOK_KEYS if k in s.data},
                 "ping": _ping(pings, s.data.get(CONF_HOST)),
                 "guests": [
                     {"name": g["name"], "ping": _ping(pings, g["host"])}

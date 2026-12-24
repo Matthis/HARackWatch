@@ -21,32 +21,50 @@ from homeassistant.helpers.selector import (
     NumberSelector,
     NumberSelectorConfig,
     NumberSelectorMode,
+    SelectSelector,
+    SelectSelectorConfig,
     TextSelector,
     TextSelectorConfig,
 )
 
 from .const import (
     CONF_BATTERY,
+    CONF_BAYS,
     CONF_COUNT,
+    CONF_DISK_TEMPERATURE,
     CONF_GUESTS,
+    CONF_HDD,
     CONF_HEIGHT,
     CONF_HIDDEN,
     CONF_INTERVAL,
     CONF_LOAD,
+    CONF_NVME,
     CONF_OFFLINE_MINUTES,
     CONF_POSITION,
     CONF_POWER,
     CONF_RUNTIME,
+    CONF_SSD,
+    CONF_STYLE,
+    CONF_SYMBOL,
     CONF_TEMPERATURE,
     CONF_TOLERATED,
     CONF_UNITS,
     CONF_UPS_STATUS,
+    CONF_VALUE,
     DEFAULTS,
     DEVICE_TYPES,
     DOMAIN,
+    MAX_BAYS,
     MAX_UNITS,
     MIN_UNITS,
+    STYLES,
+    SYMBOLS,
+    TYPE_DEFAULTS,
+    TYPE_NAS,
+    TYPE_NETWORK,
+    TYPE_PANEL,
     TYPE_SERVER,
+    TYPE_SHELF,
     TYPE_UPS,
 )
 from .guests import parse_guests
@@ -65,6 +83,12 @@ def _sensor(device_class: str | None = None) -> EntitySelector:
     if device_class:
         config["device_class"] = device_class
     return EntitySelector(config)
+
+
+def _choice(key: str, options: tuple[str, ...]) -> SelectSelector:
+    return SelectSelector(
+        SelectSelectorConfig(options=list(options), translation_key=key)
+    )
 
 
 RACK_FIELDS = {
@@ -153,14 +177,25 @@ class DeviceFlow(ConfigSubentryFlow):
 
     def _schema(self, units: int) -> vol.Schema:
         kind = self._subentry_type
-        fields: dict[Any, Any] = {
-            vol.Required(CONF_NAME): TextSelector(),
-            vol.Optional(CONF_HOST): TextSelector(),
-            vol.Required(CONF_HEIGHT): _number(1, units),
-            vol.Required(CONF_POSITION): _number(1, units),
-        }
-        if kind == TYPE_SERVER:
+        fields: dict[Any, Any] = {vol.Required(CONF_NAME): TextSelector()}
+        if kind == TYPE_NETWORK:
+            fields[vol.Required(CONF_SYMBOL)] = _choice(CONF_SYMBOL, SYMBOLS)
+        if kind == TYPE_PANEL:
+            fields[vol.Required(CONF_STYLE)] = _choice(CONF_STYLE, STYLES)
+        if kind not in (TYPE_PANEL, TYPE_SHELF):
+            fields[vol.Optional(CONF_HOST)] = TextSelector()
+        fields[vol.Required(CONF_HEIGHT)] = _number(1, units)
+        fields[vol.Required(CONF_POSITION)] = _number(1, units)
+        if kind in (TYPE_SERVER, TYPE_NAS):
             fields[vol.Optional(CONF_POWER)] = _sensor("power")
+        if kind == TYPE_NAS:
+            fields[vol.Required(CONF_BAYS)] = _number(1, MAX_BAYS)
+            fields[vol.Optional(CONF_DISK_TEMPERATURE)] = _sensor("temperature")
+            for key in (CONF_HDD, CONF_SSD, CONF_NVME):
+                fields[vol.Optional(key)] = _sensor()
+        if kind == TYPE_NETWORK:
+            fields[vol.Optional(CONF_VALUE)] = _sensor()
+        if kind in (TYPE_SERVER, TYPE_NAS, TYPE_SHELF):
             fields[vol.Optional(CONF_GUESTS)] = TextSelector(
                 TextSelectorConfig(multiple=True)
             )
@@ -222,7 +257,11 @@ class DeviceFlow(ConfigSubentryFlow):
             position = highest_free(units, devices)
             if position is None:
                 return self.async_abort(reason="rack_full")
-            values = {CONF_HEIGHT: 1, CONF_POSITION: position}
+            values = {
+                CONF_HEIGHT: 1,
+                CONF_POSITION: position,
+                **TYPE_DEFAULTS.get(self._subentry_type, {}),
+            }
 
         return self.async_show_form(
             step_id=step,
