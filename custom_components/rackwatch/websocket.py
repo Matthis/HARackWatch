@@ -27,6 +27,13 @@ from .guests import parse_guests
 from .layout import fits, others
 
 
+def _whole(value: Any) -> int:
+    """Accept whole numbers only; true and false are numbers to Python."""
+    if type(value) is not int:
+        raise vol.Invalid("expected a whole number")
+    return value
+
+
 @callback
 def async_register_commands(hass: HomeAssistant) -> None:
     """Register all commands."""
@@ -138,7 +145,7 @@ def _find(
         vol.Required("type"): "rackwatch/device/update",
         vol.Required("entry_id"): str,
         vol.Required("device_id"): str,
-        vol.Optional(CONF_POSITION): int,
+        vol.Optional(CONF_POSITION): _whole,
         vol.Optional(CONF_HIDDEN): bool,
     }
 )

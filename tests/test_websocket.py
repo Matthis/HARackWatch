@@ -36,14 +36,17 @@ async def test_card(hass, rack, hass_ws_client, hass_client):
 
     reply, _ = await call(2, "update", position=11)
     assert reply["error"]["code"] == "position_occupied"
-    reply, _ = await call(3, "update", position=1, hidden=True)
+    reply, _ = await call(3, "update", position=True)
+    assert reply["error"]["code"] == "invalid_format"
+    assert device(rack, "pve").data["position"] == 7
+    reply, _ = await call(4, "update", position=1, hidden=True)
     assert reply["success"]
     await hass.async_block_till_done()
     assert device(rack, "pve").data["position"] == 1
     assert device(rack, "pve").data["hidden"] is True
     assert rack.runtime_data is before, "moving must not reload"
 
-    reply, _ = await call(4, "delete")
+    reply, _ = await call(5, "delete")
     assert reply["success"]
     await hass.async_block_till_done()
     assert len(rack.subentries) == 1

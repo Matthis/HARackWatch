@@ -274,6 +274,7 @@
             "host": "IP address or hostname",
             "height": "Height (units)",
             "position": "Lowest unit",
+            "power_entity": "Own consumption",
             "battery_entity": "Battery level",
             "load_entity": "Load",
             "runtime_entity": "Remaining runtime",
@@ -282,6 +283,7 @@
           "data_description": {
             "host": "Leave empty to skip the ping.",
             "position": "Unit 1 is at the bottom.",
+            "power_entity": "What the UPS itself uses, without the devices connected to it. Otherwise the total power counts those twice.",
             "runtime_entity": "The NUT integration creates this sensor disabled. Enable it there first.",
             "ups_status_entity": "Shows whether the UPS runs on battery."
           }
@@ -293,6 +295,7 @@
             "host": "IP address or hostname",
             "height": "Height (units)",
             "position": "Lowest unit",
+            "power_entity": "Own consumption",
             "battery_entity": "Battery level",
             "load_entity": "Load",
             "runtime_entity": "Remaining runtime",
@@ -301,6 +304,7 @@
           "data_description": {
             "host": "Leave empty to skip the ping.",
             "position": "Unit 1 is at the bottom.",
+            "power_entity": "What the UPS itself uses, without the devices connected to it. Otherwise the total power counts those twice.",
             "runtime_entity": "The NUT integration creates this sensor disabled. Enable it there first.",
             "ups_status_entity": "Shows whether the UPS runs on battery."
           }

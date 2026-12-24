@@ -7,8 +7,8 @@ const TEXT = {
   en: {
     switch: "Switch", server: "Server", host: "Server with VMs", metal: "Bare-metal server", ups: "UPS",
     nas: "NAS", modem: "Modem", router: "Router", access_point: "Access point", shelf: "Shelf", patch: "Patch panel", blank: "Blank panel",
-    online: "Online", degraded: "Pings lost", offline: "Offline", none: "Not monitored", pending: "Checking",
-    type: "Type", status: "Status", ping: "Ping", power: "Power", battery: "Battery", load: "Load", runtime: "Runtime", ups_status: "UPS status",
+    online: "Online", degraded: "Pings lost", lost: "Pings lost", offline: "Offline", none: "Not monitored", pending: "Checking",
+    type: "Type", status: "Status", ping: "Ping", power: "Power", own_power: "Own consumption", battery: "Battery", load: "Load", runtime: "Runtime", ups_status: "UPS status",
     value: "Value", disk_temperature: "Disk temperature", usage: (n) => `${n} pool used`, share: (n) => `${n} % of all measured devices`,
     answered: (r, s) => `${r} of ${s} answered`, seen: "Last answer", address: "Address", unresolved: "hostname not found", never: "never",
     total: "Total power", temperature: "Temperature",
@@ -23,8 +23,8 @@ const TEXT = {
   de: {
     switch: "Switch", server: "Server", host: "Server mit VMs", metal: "Baremetal-Server", ups: "USV",
     nas: "NAS", modem: "Modem", router: "Router", access_point: "Access Point", shelf: "Fachboden", patch: "Patchpanel", blank: "Blindblende",
-    online: "Online", degraded: "Pings verloren", offline: "Offline", none: "Nicht überwacht", pending: "Wird geprüft",
-    type: "Typ", status: "Status", ping: "Ping", power: "Verbrauch", battery: "Akku", load: "Last", runtime: "Restlaufzeit", ups_status: "USV-Status",
+    online: "Online", degraded: "Pings verloren", lost: "Verluste", offline: "Offline", none: "Nicht überwacht", pending: "Wird geprüft",
+    type: "Typ", status: "Status", ping: "Ping", power: "Verbrauch", own_power: "Eigenbedarf", battery: "Akku", load: "Last", runtime: "Restlaufzeit", ups_status: "USV-Status",
     value: "Wert", disk_temperature: "Plattentemperatur", usage: (n) => `${n}-Pool belegt`, share: (n) => `${n} % aller gemessenen Geräte`,
     answered: (r, s) => `${r} von ${s} beantwortet`, seen: "Letzte Antwort", address: "Adresse", unresolved: "Hostname nicht gefunden", never: "nie",
     total: "Gesamtleistung", temperature: "Temperatur",
@@ -116,7 +116,7 @@ background:#0b1a21;color:#8fe3ff;text-shadow:0 0 7px #5fd2ff8c;box-shadow:inset 
 .more [hidden]{display:none}
 .more .led{width:7px;height:7px}
 .vms span{padding:0 7px 0 5px;border-radius:9px;background:var(--chip);box-shadow:inset 0 0 0 1px var(--lo)}
-.ups span{margin-right:5px}
+.more.ups span{margin-right:5px}
 .bat{width:27px;height:12px;flex:none;position:relative;margin-right:4px;padding:3px;border-radius:3px;box-shadow:inset 0 0 0 1.5px currentColor;opacity:.92}
 .bat::after{content:"";position:absolute;right:-3px;top:3.5px;width:2px;height:5px;border-radius:0 1px 1px 0;background:currentColor}
 .bat i{display:block;height:100%;width:calc(var(--v)*1%);border-radius:1px;background:var(--ok)}
@@ -132,8 +132,9 @@ background:#0b1a21;color:#8fe3ff;text-shadow:0 0 7px #5fd2ff8c;box-shadow:inset 
 .one .pbar{height:3px}.dev:has(.pbar){padding-bottom:4px}
 .one:has(.pbar) .more{line-height:13px;max-height:13px}.one:has(.pbar) .text:has(.more:not(:empty)) b{line-height:15px}
 .one:has(.pbar) .plus{line-height:13px}
-.dev .lcd{max-width:55%;overflow:hidden;text-overflow:ellipsis}
-.sym{margin-left:auto;flex:none;opacity:.8}.sym+.lcd{margin-left:0}
+/* All displays on devices have the same size, whatever they show */
+.dev .lcd{width:clamp(68px,21cqw,92px);height:22px;line-height:20px;padding:1px 3px;font-size:clamp(11px,3.2cqw,14px);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sym{margin-left:auto;flex:none;opacity:.8}.sym+.lcd{margin-left:0}.lcd+.lcd{margin-left:-3px}
 .disks{display:flex;align-items:center;gap:10px}
 .disks .more{flex:1;align-content:center;gap:2px 5px;max-height:calc((var(--h) - 1)*var(--u) - 4px);font-size:12px;line-height:14px}
 .vms .fill{border-radius:3px;padding:0 5px;background:linear-gradient(90deg,var(--full) calc(var(--v)*1%),transparent 0),var(--chip)}
@@ -142,7 +143,7 @@ background:#0b1a21;color:#8fe3ff;text-shadow:0 0 7px #5fd2ff8c;box-shadow:inset 
 .bays i{border-radius:1.5px;background:radial-gradient(circle at 50% calc(100% - 3.5px),var(--bay) 1px,transparent 1.6px),linear-gradient(var(--ear1),var(--ear2));box-shadow:inset 0 1px var(--hi)}
 .disks .bays:not(:last-child){flex:0 0 36%}
 .nas{--bay:var(--ok)}.nas.offline,.nas.none,.nas.pending{--bay:var(--screw2)}
-.one .bays{flex:none;margin-left:auto;width:calc(var(--n)*var(--b));height:24px}.bays+.lcd{margin-left:0}
+.one .bays{flex:none;margin-left:auto;width:calc(var(--n)*min(var(--b),2.6cqw));height:24px}.bays+.lcd{margin-left:0}
 .dev.panel{justify-content:center;gap:3px;align-items:stretch;flex-direction:column}
 .panel b{font-weight:500;font-size:12px;line-height:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .jacks{display:grid;grid-template-columns:repeat(24,1fr);gap:4px 2px}
@@ -387,8 +388,9 @@ class RackWatchCard extends HTMLElement {
 
   _status(device) {
     if (device.ping) return device.ping.status;
-    // A UPS on USB has no address of its own, so its sensors stand in for the ping
-    const keys = Object.keys(device.entities);
+    // A UPS on USB has no address of its own, so its sensors stand in for the ping.
+    // Its power is usually measured by something else, which says nothing about the UPS.
+    const keys = Object.keys(device.entities).filter((key) => key !== "power_entity");
     if (device.type !== "ups" || !keys.length) return "none";
     return keys.some((key) => this._state(device, key)) ? "online" : "offline";
   }
@@ -401,7 +403,7 @@ class RackWatchCard extends HTMLElement {
 
   _face(device, t) {
     const status = this._status(device);
-    const lcd = (value, tone = status) => `<span class="lcd ${tone}">${esc(value)}</span>`;
+    const lcd = (value, tone = status) => `<span class="lcd ${tone}" title="${esc(value)}">${esc(value)}</span>`;
     let right = "";
     let more = "";
     let art = "";
@@ -444,7 +446,7 @@ class RackWatchCard extends HTMLElement {
       const battery = this._number(device, "battery_entity");
       const load = this._number(device, "load_entity");
       const runtime = this._runtime(device);
-      if (status !== "none") right = lcd(t[status]);
+      right = status === "none" ? "" : lcd(status === "degraded" ? t.lost : t[status]);
       if (this._onBattery(device)) {
         right = lcd(t.on_battery, "degraded");
         light = "degraded";
@@ -463,6 +465,8 @@ class RackWatchCard extends HTMLElement {
       right = lcd(t.offline);
       light = status;
     }
+    // Last, so that it lines up with the power of the other devices
+    if (device.type === "ups" && watts !== undefined) right += lcd(`${this._format(watts)} W`, "");
     const label = light === status ? t[status] : t.on_battery;
     const name = `${led(light, label)}<b>${esc(device.name)}</b><span class="plus"></span>`;
     const share = this._share(device);
@@ -536,7 +540,7 @@ class RackWatchCard extends HTMLElement {
     };
     const show = (value, unit) => (value === undefined ? undefined : `${this._format(value, 1)} ${unit}`);
     const share = this._share(device);
-    sensor(t.power, "power_entity", show(this._watts(device), "W"));
+    sensor(device.type === "ups" ? t.own_power : t.power, "power_entity", show(this._watts(device), "W"));
     if (share !== undefined) rows.push(["", t.share(this._format(share))]);
     sensor(esc(this._state(device, "value_entity")?.attributes.friendly_name || t.value), "value_entity", this._value(device, "value_entity"));
     sensor(t.disk_temperature, "disk_temperature_entity", this._value(device, "disk_temperature_entity"));

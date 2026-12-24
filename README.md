@@ -12,7 +12,7 @@ Shows your server rack as a card in Home Assistant: switches, servers with their
 - Shelf with several small devices side by side, each with its own ping
 - Patch panels and blank panels
 - Temperature of the rack from an existing sensor
-- UPS battery level, load and remaining runtime, for example from the NUT integration
+- UPS battery level, load, remaining runtime and own consumption, for example from the NUT integration
 - Interface in English and German
 
 ![RackWatch card on a Home Assistant dashboard, next to gauges for temperature and UPS load](https://raw.githubusercontent.com/Matthis/HARackWatch/main/docs/dashboard.png)
@@ -66,7 +66,9 @@ Unit 1 is at the bottom. For a device that takes up several units, enter the low
 
 **Shelf:** enter what stands on it like VMs, either just the hostname or `name = IP address`. A shelf and a panel have no ping of their own.
 
-**UPS with NUT:** the NUT integration creates the remaining runtime sensor disabled. Enable it there before you select it. A UPS without its own IP address counts as online as long as its sensors report values.
+**UPS with NUT:** the NUT integration creates the remaining runtime sensor disabled. Enable it there before you select it. A UPS without its own IP address counts as online as long as its sensors report values; the sensor for its own consumption does not count.
+
+**Own consumption of a UPS:** select a sensor for what the UPS itself uses, without the devices connected to it. A meter in front of the UPS also measures those devices, so the total power would count them twice.
 
 ## Status
 

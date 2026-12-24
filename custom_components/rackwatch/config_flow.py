@@ -186,7 +186,7 @@ class DeviceFlow(ConfigSubentryFlow):
             fields[vol.Optional(CONF_HOST)] = TextSelector()
         fields[vol.Required(CONF_HEIGHT)] = _number(1, units)
         fields[vol.Required(CONF_POSITION)] = _number(1, units)
-        if kind in (TYPE_SERVER, TYPE_NAS):
+        if kind in (TYPE_SERVER, TYPE_NAS, TYPE_UPS):
             fields[vol.Optional(CONF_POWER)] = _sensor("power")
         if kind == TYPE_NAS:
             fields[vol.Required(CONF_BAYS)] = _number(1, MAX_BAYS)

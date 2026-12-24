@@ -274,6 +274,7 @@
             "host": "IP-Adresse oder Hostname",
             "height": "Höhe (HE)",
             "position": "Unterste HE",
+            "power_entity": "Eigenbedarf",
             "battery_entity": "Akkustand",
             "load_entity": "Last",
             "runtime_entity": "Restlaufzeit",
@@ -282,6 +283,7 @@
           "data_description": {
             "host": "Leer lassen, um nicht zu pingen.",
             "position": "HE 1 ist ganz unten.",
+            "power_entity": "Was die USV selbst verbraucht, ohne die angeschlossenen Geräte. Sonst zählt die Gesamtleistung diese doppelt.",
             "runtime_entity": "Die NUT-Integration legt diesen Sensor deaktiviert an. Aktiviere ihn dort zuerst.",
             "ups_status_entity": "Zeigt, ob die USV auf Akku läuft."
           }
@@ -293,6 +295,7 @@
             "host": "IP-Adresse oder Hostname",
             "height": "Höhe (HE)",
             "position": "Unterste HE",
+            "power_entity": "Eigenbedarf",
             "battery_entity": "Akkustand",
             "load_entity": "Last",
             "runtime_entity": "Restlaufzeit",
@@ -301,6 +304,7 @@
           "data_description": {
             "host": "Leer lassen, um nicht zu pingen.",
             "position": "HE 1 ist ganz unten.",
+            "power_entity": "Was die USV selbst verbraucht, ohne die angeschlossenen Geräte. Sonst zählt die Gesamtleistung diese doppelt.",
             "runtime_entity": "Die NUT-Integration legt diesen Sensor deaktiviert an. Aktiviere ihn dort zuerst.",
             "ups_status_entity": "Zeigt, ob die USV auf Akku läuft."
           }

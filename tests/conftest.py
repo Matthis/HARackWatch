@@ -42,9 +42,8 @@ def sub(kind, name, position, height=1, **data):
     }
 
 
-@pytest.fixture
-async def rack(hass):
-    """Return a loaded rack."""
+def new_rack(hass):
+    """Return a rack that is not loaded yet."""
     entry = MockConfigEntry(
         domain=DOMAIN,
         title="Rack",
@@ -56,6 +55,13 @@ async def rack(hass):
         ],
     )
     entry.add_to_hass(hass)
+    return entry
+
+
+@pytest.fixture
+async def rack(hass):
+    """Return a loaded rack."""
+    entry = new_rack(hass)
     assert await hass.config_entries.async_setup(entry.entry_id)
     await hass.async_block_till_done(wait_background_tasks=True)
     return entry

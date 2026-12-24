@@ -6,16 +6,20 @@ from typing import Any
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.const import Platform
+from homeassistant.const import EVENT_HOMEASSISTANT_STOP, Platform
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import config_validation as cv, entity_registry as er
+from homeassistant.helpers import (
+    config_validation as cv,
+    device_registry as dr,
+    entity_registry as er,
+)
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.loader import async_get_integration
 
 from .const import CONF_HIDDEN, CONF_POSITION, DOMAIN, SIGNAL_CHANGED, TYPE_SERVER
 from .coordinator import RackConfigEntry, RackCoordinator, async_forget
-from .entity import unique_ids
+from .entity import targets, unique_ids
 from .websocket import async_register_commands
 
 PLATFORMS = [Platform.BINARY_SENSOR]
@@ -83,6 +87,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: RackConfigEntry) -> bool
     coordinator = RackCoordinator(hass, entry)
     await coordinator.async_restore()
     entry.runtime_data = coordinator
+    entry.async_on_unload(
+        hass.bus.async_listen(EVENT_HOMEASSISTANT_STOP, coordinator.async_save)
+    )
 
     # Drop entities of virtual machines and hosts that were removed
     registry = er.async_get(hass)
@@ -90,6 +97,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: RackConfigEntry) -> bool
     for entity in er.async_entries_for_config_entry(registry, entry.entry_id):
         if entity.unique_id not in current:
             registry.async_remove(entity.entity_id)
+    # A device without a host has no entities, so it needs no entry either
+    devices = dr.async_get(hass)
+    pinged = {(DOMAIN, s.subentry_id) for s in entry.subentries.values() if targets(s)}
+    for device in dr.async_entries_for_config_entry(devices, entry.entry_id):
+        if not device.identifiers & pinged:
+            devices.async_update_device(
+                device.id, remove_config_entry_id=entry.entry_id
+            )
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
 

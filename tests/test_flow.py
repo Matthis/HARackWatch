@@ -5,7 +5,7 @@ from types import MappingProxyType
 from unittest.mock import patch
 
 from homeassistant.config_entries import ConfigSubentry
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.rackwatch.const import DEFAULTS, DOMAIN
 
@@ -34,13 +34,19 @@ async def test_shrink_below_devices(hass, rack):
 async def test_add_device(hass, rack):
     flows = hass.config_entries.subentries
     flow = await flows.async_init((rack.entry_id, "ups"), context={"source": "user"})
-    values = {"name": "usv", "height": 2, "position": 7}
+    values = {
+        "name": "usv",
+        "height": 2,
+        "position": 7,
+        "power_entity": "sensor.usv_power",
+    }
     result = await flows.async_configure(flow["flow_id"], values)
     assert result["errors"] == {"position": "position_occupied"}
     result = await flows.async_configure(flow["flow_id"], {**values, "position": 1})
     assert result["type"] == "create_entry"
     await hass.async_block_till_done()
     assert device(rack, "usv").data["position"] == 1
+    assert device(rack, "usv").data["power_entity"] == "sensor.usv_power"
 
 
 async def test_edit_removes_old_guests(hass, rack):
@@ -68,6 +74,23 @@ async def test_edit_removes_old_guests(hass, rack):
         "binary_sensor.pve_connectivity",
         "binary_sensor.pve_web",
     }
+
+
+async def test_device_without_host_leaves_no_trace(hass, rack):
+    sw = device(rack, "sw")
+    flows = hass.config_entries.subentries
+    flow = await flows.async_init(
+        (rack.entry_id, "switch"),
+        context={"source": "reconfigure", "subentry_id": sw.subentry_id},
+    )
+    values = {"name": "sw", "height": 1, "position": 12}
+    result = await flows.async_configure(flow["flow_id"], values)
+    assert result["reason"] == "reconfigure_successful"
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert hass.states.get("binary_sensor.sw_connectivity") is None
+    registry = dr.async_get(hass)
+    devices = dr.async_entries_for_config_entry(registry, rack.entry_id)
+    assert [d.name for d in devices] == ["pve"]
 
 
 async def test_status_survives_adding_a_device(hass, rack):
